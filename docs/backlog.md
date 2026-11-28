@@ -323,3 +323,54 @@ Built Nov 24, except the merge steps still listed in the report.
 - [x] Night ambience: the soundscape adds night layers (crickets) when the story clock reaches dusk and removes them at dawn. One-tap undo like the other automatic changes.
 - [x] Backdrop drift: a slow zoom on the TV backdrop (Ken Burns style). Off under Reduce motion; per-backdrop on or off.
 - [x] NPC voices read aloud (optional): the TV can speak an NPC's line with the browser's built-in voices; each NPC gets a voice, pitch and speed on its card, with preview, mute per NPC and a global off switch. Off by default. [Pairs with the existing speech-to-text]
+
+## DM Prep Screen (Mike, 2026-11-26)
+
+- A step-by-step prep screen before the TV goes live: walk through every Planning step (Modules, session plan, party, world map, shops, creatures, story nodes, soundscape), then Start game.
+- Planning › Modules (built Nov 26, `src/features.js`) is its first step: switch off what this session does not use.
+- Not built.
+## Mike's notes, 2026-11-26 (road events)
+
+Mike: "I am considering a kind of Oregon Trail format for travelling. There's a list of road events in an .md file, and the players can decide how to handle them as they travel on the map." Plan only, not built. The look is from a screenshot he shared of a trail game's event card (dated title, speaker portrait and quote, wide scene with the wagon, big Continue button).
+
+### PR AE: Road events while travelling
+`data/road-events.md` (new, DM's own list), `src/roadevents.js` (new), `src/sockets/roadevents.js` (new), `src/worldmap.js`, `src/clock.js`, `src/living.js`, `src/rules/`, `src/visibility.js`, `src/storybook.js`, `public/js/dm/roadevents.js` (new), `public/js/play/`, `public/stage.js`
+
+  ```md
+  ## Broken wheel
+  when: road, day | weight: 3 | terrain: hills, forest | weather: rain, storm
+  who: Jack Keetley (portrait: keetley.png)
+  > "That wheel won't last another mile, friend."
+
+  The cart lurches and a wheel cracks on a rock.
+
+  - Fix it here | check: craft 12 | pass: lose 1 segment | fail: lose 2 segments, -5 coins
+  - Leave the cart | lose: cart | gain: 1 segment
+  - Ask the stranger for help | cost: 10 coins | lose 1 segment
+  ```
+
+  Everything but the heading and the choices is optional. Unknown keys are kept and shown to the DM, never an error.
+- Mike's answers (Nov 26): an event fires on a roll; players do not see choices before the vote opens; yes to a randomized supplies counter (5 copper a box, about a season per box, never affects the story).
+
+## Mike's notes, 2026-11-26 (simple NPC stats)
+
+Generated NPCs get very simple stats, no more than 5. The DM can promote one to a named NPC later and
+elaborate it then. Look reference (Mike's screenshot): an Oregon Trail style sheet with grouped panels, an icon
+per stat, segmented 6-pip bars, and "UNDISCOVERED" in place of a bar until the players learn it.
+
+### PR AF: Simple NPC stats, reveal and promotion
+`src/npcstats.js` (new), `src/cast.js`, `src/creatures.js`, `src/rules/`, `src/visibility.js`, `src/sockets/dm.js`, `public/js/dm/social.js`, `public/js/dm/creatures.js`, `public/js/play/`, `public/stage.js`, `public/theme.css`
+  - **Health**: how much it takes to drop them.
+  - **Nerve**: how long they hold before they flee, fold or panic.
+  - **Attitude**: how they feel about the party, hostile to friendly.
+  - **Wit**: how sharp they are; spots lies, tells good lies.
+  - **Knack**: one thing they are good at, with a free-text name (Carpentry, Wayfinding, Haggling).
+- Open question: should Health pips drive the NPC's HP in combat (rules file maps pips to HP), or stay a story hint only?
+
+## Mike's notes, 2026-11-23 (wrap to content)
+
+### PR AB: Nodes and windows wrap their content
+`public/theme.css`, `public/js/dm/`, `public/js/play/`, `public/screen.html`, world map and town node modules
+Mike: "Nodes and windows should wrap the content." Read as world-map and town **nodes** (labels and hover lists) and pop-up **windows**; Mike can redirect if he meant something else. In priority order:
+- Already done on Nov 28 (not part of this list): the TV scene panel, the Social window and its chips, the open tool windows, mode buttons and character rows now grow to fit (`public/theme.css`, `test/wrap-cascade-ui.js`).
+- Out of scope: full-screen panels and the 3D battle map keep their fixed layouts.
