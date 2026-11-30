@@ -133,6 +133,11 @@ function viewState(base, viewer) {
   if (viewer.role !== 'dm') { delete out.framing; out.framingTokens = viewer.role === 'player' ? base.framing?.[viewer.charId] || 0 : 0; } // not `tokens`: that is the battle map
   out.foreshadow = T.recapFor(base.foreshadow, viewer); // hints: DM only; paid-off payoffs: everyone
   out.montage = T.montageView(base.montage, viewer);
+  // Draw Steel-inspired mechanics (Nov 30): hidden motivations and pitfalls and the DM's switches stay DM-side.
+  out.negotiation = require('./negotiation').viewFor(base.negotiation, viewer);
+  out.montageTest = require('./montagetest').viewFor(base.montageTest, viewer);
+  out.victories = require('./victories').viewFor(base.victories, viewer);
+  if (viewer.role !== 'dm' && out.combat?.forced) { out.combat = { ...out.combat }; delete out.combat.forced; }
   if (base.worldMap) out.worldMap = require('./worldmap').viewFor(base.worldMap, viewer, base.players.length); // Phase G: see src/worldmap.js
   // Party journal: phones and the DM only (src/journal.js).
   out.journal = ['dm', 'player'].includes(viewer.role) ? base.journal || [] : null;

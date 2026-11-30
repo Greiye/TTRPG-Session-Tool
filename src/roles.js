@@ -19,12 +19,16 @@ const BATTLE = [
   // Battle map
   'dm:map', 'dm:map:generate', 'dm:map:paint', 'dm:map:tile', 'dm:map:daylight', 'dm:fog',
   'dm:token', 'dm:token:move', 'dm:token:light', 'dm:token:remove', 'dm:move:reset',
+  // Forced movement and triggered actions (Nov 30)
+  'dm:force:lanes', 'dm:force:apply', 'dm:force:undo', 'dm:trigger',
 ];
 
 const SOCIAL = [
   'dm:npc', 'dm:emotion', 'dm:pc:emotion', 'dm:say', 'dm:caption', 'dm:choices', 'dm:gloss', 'dm:intro',
   'dm:cast:add', 'dm:cast:pick', 'dm:cast:remove', 'dm:sprite', 'dm:relation',
   'dm:convo:start', 'dm:convo:end', 'dm:convo:add', 'dm:convo:drop',
+  // Negotiation (Nov 30)
+  'dm:nego:start', 'dm:nego:end', 'dm:nego:meter', 'dm:nego:argue', 'dm:nego:item', 'dm:nego:item:remove', 'dm:nego:reveal', 'dm:nego:set', 'dm:nego:forget',
 ];
 
 // Soundscape events (src/sockets/sound.js). Left out on purpose: sound:master, sound:output, sound:lock and

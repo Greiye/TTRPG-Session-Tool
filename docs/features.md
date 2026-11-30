@@ -31,6 +31,8 @@ Features marked *core* have no switch. The module list lives in `src/features.js
 | Puzzles | Teamwork puzzles, clues split over phones, DM-confirmed solve | `puzzle` |
 | Camp and rests | Camp pop-up, short/long rest votes, class section, hit dice pop-up | `camp` |
 | Downtime | Downtime picks and results, phone Downtime tab | `downtime` |
+| Montage tests | Group skill challenge: successes before failures or rounds run out, tries from phones, road and town lose time on a failure | `montageTests` |
+| Victories and respite | Bank victories (by hand, or by themselves for fights, deals, montage successes), cash in as experience at a long rest | `victories` |
 
 ## ⚔️ Combat
 
@@ -38,6 +40,7 @@ Features marked *core* have no switch. The module list lives in `src/features.js
 |---|---|---|
 | Combat mode | Combat button, Prepare combat, Battle Window, initiative hold, turn tracker on the TV, phone turn actions, strikes and special moves, conditions, concentration, boss cards, Victory pop-up, combat effects | `combat` |
 | 3D battle map | Terrain, generate (outdoors or dungeon), tokens, line of sight and cover, fog, compass, time-of-day light, phone D-pad | `battlemap` (needs combat) |
+| Forced movement | Push, pull and slide by drag along a lane on the 3D map; triggered actions by dropping a token on another | `forcedMove` (needs battle map) |
 | Creature library and randomizer | Creature presets, art, randomizer tables | `creatures` (needs combat) |
 
 ## 💬 Social
@@ -51,6 +54,7 @@ Features marked *core* have no switch. The module list lives in `src/features.js
 | Living world | Town standing, rumours, oracles, canon, phone World section | `living` |
 | Relations web | NPC and faction web, revealed parts on the TV | `web` |
 | NPC relations | How each NPC feels about each character (DM only) | `relations` |
+| Negotiation | Interest and Patience meters on the TV and phones, hidden motivations and pitfalls, mood follows Interest | `negotiation` (needs social) |
 
 ## 🎲 Table and story
 
