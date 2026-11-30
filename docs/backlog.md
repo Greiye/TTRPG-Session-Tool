@@ -334,6 +334,7 @@ Mike: "I am considering a kind of Oregon Trail format for travelling. There's a 
 
 ### PR AE: Road events while travelling
 `data/road-events.md` (new, DM's own list), `src/roadevents.js` (new), `src/sockets/roadevents.js` (new), `src/worldmap.js`, `src/clock.js`, `src/living.js`, `src/rules/`, `src/visibility.js`, `src/storybook.js`, `public/js/dm/roadevents.js` (new), `public/js/play/`, `public/stage.js`
+- Hook ready (Nov 30): an event choice can start a montage test with `require('./montagetest').start(state.montageTest, { title, goal, limit, rounds, source: { kind: 'roadEvent', name } })`; a road or town failure already costs a clock segment (`src/sockets/challenges.js`).
 - [ ] Toggleable module (Mike, Nov 26): road events are one self-contained module the DM switches on or off (Planning › Modules, built Nov 26: add `roadEvents` to `src/features.js` with a `default: off` flag, since every module there is on by default). Off means no draws, no DM card, no phone or TV UI, and travel works exactly as today; the code lives only in the files marked (new) plus one hook call in `src/worldmap.js` that checks the switch. Turning it off mid-event closes the card with no outcome. The module list already exists (`src/features.js`, PR #166).
 - [ ] Event list in Markdown: one file, `data/road-events.md`, editable by hand or from the DM Screen (Planning › Road events). A starter list ships in `docs/road-events.example.md`. Each event is a heading, a few `key: value` lines, the text, then one `-` line per choice:
 
@@ -371,6 +372,7 @@ per stat, segmented 6-pip bars, and "UNDISCOVERED" in place of a bar until the p
 
 ### PR AF: Simple NPC stats, reveal and promotion
 `src/npcstats.js` (new), `src/cast.js`, `src/creatures.js`, `src/rules/`, `src/visibility.js`, `src/sockets/dm.js`, `public/js/dm/social.js`, `public/js/dm/creatures.js`, `public/js/play/`, `public/stage.js`, `public/theme.css`
+- Hook ready (Nov 30): negotiation profiles (`src/negotiation.js` `startFrom`) already read `npc.stats.attitude` and `npc.stats.nerve` (0 to 6) to seed Interest and Patience. Keep those two names or update `startFrom`.
 - [ ] Five stats on every generated NPC, each 0 to 6 pips. Candidate set (names, icons and count editable in the rules file, so Mike's system can rename them):
   - **Health**: how much it takes to drop them.
   - **Nerve**: how long they hold before they flee, fold or panic.

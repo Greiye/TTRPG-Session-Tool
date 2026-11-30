@@ -102,6 +102,9 @@ const state = {
   trophy: null, // { id, n } trophy story card on the TV (transient)
   narration: [], // { id, text } the DM's last 10 narrate posts, shown under the scene description
   storyGraph: { nodes: [], links: [] }, // Story Nodes Graph in Planning, DM only (src/storygraph.js)
+  negotiation: require('./negotiation').fresh(), // Interest and Patience per NPC (src/negotiation.js)
+  montageTest: require('./montagetest').blank(), // group skill challenge (src/montagetest.js)
+  victories: require('./victories').fresh(), // banked victories, cashed in at a long rest (src/victories.js)
   features: {}, // Planning › Modules: { id: false } for each switched-off module (src/features.js)
   shopPop: null, // { shopId, n, done: [charId] } shop pop-up on the TV and phones (transient, src/shops.js)
   legendsShow: null, // 'hall' | 'shelf' | null: legends card on the TV (transient)
@@ -126,12 +129,16 @@ store.EXTRA.push('town', 'townSeed'); // town maps and visits (PR V)
 store.EXTRA.push('soundscape'); // soundscape for the DM and Music Co-DM
 store.EXTRA.push('storyGraph'); // Story Nodes Graph (Nov 21)
 store.EXTRA.push('features'); // Planning › Modules: switched-off modules (Nov 26, src/features.js)
+store.EXTRA.push('negotiation', 'montageTest', 'victories'); // Draw Steel-inspired mechanics (Nov 30)
 saves.backupOnStart();
 require('./srd').seed();
 let seq = 0;
 seq = store.restore(state, roster, store.load());
 require('./storygraph').ensure(state);
 if (!state.features || typeof state.features !== 'object') state.features = {}; // every module on (src/features.js)
+state.negotiation = require('./negotiation').ensure(state.negotiation);
+state.montageTest = require('./montagetest').ensure(state.montageTest);
+state.victories = require('./victories').ensure(state.victories);
 if (!state.room) state.room = newRoomCode();
 state.scene.secrets ??= [];
 state.factions ??= [];
@@ -273,6 +280,9 @@ module.exports.loadSnapshot = (saved) => {
   require('./entities').migrate(state);
   cast.ensure(state.social);
   require('./storygraph').ensure(state);
+  state.negotiation = require('./negotiation').ensure(state.negotiation);
+  state.montageTest = require('./montagetest').ensure(state.montageTest);
+  state.victories = require('./victories').ensure(state.victories);
 };
 module.exports.snapshot = snap;
 // The DM page shows the Keep star filling in, for the DM's own taps and for automatic keeps (nat 20, chapter cards).

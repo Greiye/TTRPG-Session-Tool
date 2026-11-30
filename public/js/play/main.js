@@ -30,6 +30,7 @@ import './spotlight.js';
 import './ended.js';
 import './mapview.js'; // Group Map View vote (Nov 18)
 import './lobby.js'; // "You have joined the game!" on the landing page (Nov 18)
+import './challenges.js'; // negotiation meters, montage tries, victories (Nov 30)
 import './translate.js'; // translated NPC lines for players who know the tongue (Nov 18)
 
 import { socket } from '../client.js';

@@ -14,7 +14,7 @@ const MODE_NAMES = { exploration: '🧭 Explore', combat: '⚔️ Combat', socia
 const KIND_NAMES = { action: 'Actions', check: 'Checks', combat: 'Combat', downtime: 'Downtime', narrate: 'Narration', npc: 'NPC speech', say: 'Player speech', shop: 'Shops', system: 'System', notice: 'Notices' };
 const SUB_NAMES = {
   scene: 'Scene', stage: 'Stage and music', sound: 'Soundscape', clocks: 'Clocks', moments: 'TV moments', puzzle: 'Puzzles',
-  inspiration: 'Inspiration', npc: 'NPCs', legends: 'Legends', lights: 'Smart lights', table: 'Table tools', quiz: 'Recap quiz', web: 'Relations web', journal: 'Notes and journal', camp: 'Camp and downtime', roads: 'Road cards', rules: 'Rules system', codm: 'Co-DM', data: 'Campaign data',
+  inspiration: 'Inspiration', npc: 'NPCs', legends: 'Legends', lights: 'Smart lights', table: 'Table tools', quiz: 'Recap quiz', web: 'Relations web', journal: 'Notes and journal', camp: 'Camp and downtime', roads: 'Road cards', rules: 'Rules system', codm: 'Co-DM', data: 'Campaign data', challenges: 'Challenges',
 };
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };

@@ -92,6 +92,7 @@ module.exports = function sockets(io) {
     require('./town')(socket); // town visits (PR V)
     require('./lore')(socket); // Lore tab (Mike, Nov 16)
     require('./designer')(socket); // Creature Designer and lore wiki (PR W)
+    require('./challenges')(socket); // negotiation, montage tests, victories, forced movement (Nov 30)
   });
 };
 module.exports.guard = guard;

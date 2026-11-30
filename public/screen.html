@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/lobby.css">
   <script src="/settings.js"></script>
   <script src="/features.js"></script>
+  <link rel="stylesheet" href="/challenges.css">
   <style>
     .tv-ver { position: fixed; right: 12px; bottom: 8px; font: 13px/1 system-ui, sans-serif; color: #8a8478; background: none; border: 0; cursor: pointer; z-index: 50; }
     .tv-stats { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.7); z-index: 60; }
@@ -37,6 +38,7 @@
   <script src="/dungeon.js"></script>
   <script src="/town.js"></script>
   <script src="/stage.js"></script>
+  <script src="/challenges.js"></script>
   <script src="/lobby.js"></script>
   <script src="/worldmap.js"></script>
   <script src="/moments.js"></script>
@@ -71,6 +73,7 @@
       window.tvLast = s;
       if (!s.lobby) window.IsoTv?.update(s); // 3D battle map in combat (public/js/iso3d.js)
       Moments.render(s);
+      Challenges.tv(s); // negotiation meters, montage test, victories (public/challenges.js)
       // End of session (Mike, Nov 16): a big card over everything until the DM resumes.
       const end = document.getElementById('endCard');
       end.hidden = !s.ended;

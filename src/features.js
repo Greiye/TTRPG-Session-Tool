@@ -16,10 +16,13 @@ const FEATURES = {
   weather: { name: 'Weather', pillar: 'explore', text: 'Weather on the TV and its effect on travel and sight.', events: ['dm:weather', 'sound:weather'] },
   puzzle: { name: 'Puzzles', pillar: 'explore', text: 'Teamwork puzzles with clues split over phones.', events: ['dm:puzzle', 'player:puzzle'] },
   camp: { name: 'Camp and rests', pillar: 'explore', text: 'Camp pop-up, rest votes, hit dice.', events: ['dm:camp', 'dm:rest', 'dm:hitdice', 'player:camp', 'player:hitdice'] },
+  montageTests: { name: 'Montage tests', pillar: 'explore', text: 'Group skill challenges on the road and in town, tries from phones.', events: ['dm:mtest', 'player:mtest'] },
+  victories: { name: 'Victories and respite', pillar: 'explore', text: 'Bank victories, cash them in at a long rest in camp.', events: ['dm:victory'] },
   downtime: { name: 'Downtime', pillar: 'explore', text: 'Downtime picks and results, phone Downtime tab.', events: ['dm:downtime', 'player:downtime'] },
 
   combat: { name: 'Combat mode', pillar: 'combat', text: 'The Combat mode button, Prepare combat and the Battle Window.', events: ['dm:combat', 'dm:enemy', 'dm:boss'] },
   battlemap: { name: '3D battle map', pillar: 'combat', text: 'Battle map, tokens and fog on the DM page, TV and phones.', events: ['dm:map', 'dm:token', 'dm:fog'], needs: ['combat'] },
+  forcedMove: { name: 'Forced movement', pillar: 'combat', text: 'Push, pull and slide by drag on the 3D map, and triggered actions.', events: ['dm:force', 'dm:trigger'], needs: ['battlemap'] },
   creatures: { name: 'Creature library and randomizer', pillar: 'combat', text: 'Creatures and Creature randomizer windows.', events: ['dm:rnd', 'dm:creature'], needs: ['combat'] },
 
   social: { name: 'Social mode', pillar: 'social', text: 'The Social mode button and the visual novel conversation.', events: ['dm:convo', 'player:convo'] },
@@ -28,6 +31,7 @@ const FEATURES = {
   factions: { name: 'Faction reputation', pillar: 'social', text: 'Faction standing and its price changes.', events: ['dm:faction'] },
   living: { name: 'Living world', pillar: 'social', text: 'Town standing, rumours, oracles, phone World section.', events: ['dm:living', 'player:living'] },
   web: { name: 'Relations web', pillar: 'social', text: 'NPC and faction web, revealed parts on the TV.', events: ['dm:web'] },
+  negotiation: { name: 'Negotiation', pillar: 'social', text: 'Interest and Patience meters, hidden motivations and pitfalls, on the TV and phones.', events: ['dm:nego'], needs: ['social'] },
   relations: { name: 'NPC relations', pillar: 'social', text: 'How each NPC feels about each character (DM only).', events: ['dm:relation'] },
 
   items: { name: 'Items', pillar: 'table', text: 'Items tab, item cards, phone Inventory tab.', events: ['dm:item'] },
@@ -124,6 +128,9 @@ function blank(out, base, viewer) {
   if (off('clocks')) out.clocks = [];
   if (off('quiz')) out.quiz = null;
   if (off('spectators')) out.suggestions = [];
+  if (off('negotiation')) out.negotiation = { live: null, n: 0 };
+  if (off('montageTests')) out.montageTest = { on: false, n: 0 };
+  if (off('victories')) out.victories = null;
   if (off('table')) { out.montage = null; out.myNudges = []; out.framingTokens = 0; }
   return out;
 }
