@@ -23,6 +23,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **Run skill for agents** (Nov 25). `.claude/skills/run-tavern-screen/`: `driver.mjs` boots the server on a temp data dir, opens DM, TV and phone pages in headless Chromium and takes line commands (join, mode, emit, click, hold, ss, state); `SKILL.md` documents it with the gotchas (TV stats card, world map in social, hold-to-start conversation).
 
 ### Fixed
+- `test/lore-sync-ui.js` never picks port 5060 or 5061 (the browser refuses them, which failed CI at random).
 - `test/bulbs.js` waits for the TV's copy of the state before checking it (it could land a moment after the DM's and fail at random).
 - **Right-click side menus and the Nov 18 window test** (Nov 28). A side menu opened with the Right arrow no longer closes when the mouse happens to rest on the menu (CI run on PR #167). `test/nov18-ui.js` now checks that the open tool window shows all its content, since the tools column may scroll now that windows grow to fit.
 - **TV scene panel wraps to content** (Mike, Nov 28). On the TV (and the DM preview) the scene title, description and narration lines sit in one panel as wide and tall as what is in it, up to most of the screen; long lines wrap inside it and it grows as narration comes in. `public/theme.css`, checked in `test/wrap-cascade-ui.js`.
