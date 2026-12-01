@@ -66,12 +66,10 @@
     if (!el) { el = document.createElement('div'); el.id = 'chHud'; el.className = 'ch-hud tv'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
     render(el, s);
     // Respite: a short card when the bank is cashed in.
-    const last = s.victories?.last;
-    if (last && last.at !== tv.cashedAt) {
-      const first = tv.cashedAt === undefined;
-      tv.cashedAt = last.at;
-      if (!first && Date.now() - last.at < 15000) toast(`Respite: +${last.amount} experience`);
-    }
+    // The first state only records what was already cashed in, so a reload does not replay the card.
+    const at = s.victories?.last?.at ?? null;
+    if (tv.seen && at && at !== tv.cashedAt && Date.now() - at < 15000) toast(`Respite: +${s.victories.last.amount} experience`);
+    if (s.victories) { tv.cashedAt = at; tv.seen = true; }
   }
   function toast(text) {
     const t = document.createElement('div');
