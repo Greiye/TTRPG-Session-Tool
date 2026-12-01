@@ -1361,7 +1361,7 @@ body.cascade #toolsCol > .card[data-tab].folded > h3:first-of-type { margin-bott
 .mod-txt { display: flex; flex-direction: column; min-width: 0; }
 .mod-txt em { font-style: normal; font-weight: 600; }
 .mod-sw { flex: none; position: relative; width: 42px; height: 24px; border-radius: 12px; border: 1px solid var(--line, #6b5a44); background: #3a3030; cursor: pointer; padding: 0; transition: background-color .2s ease; }
-.mod-sw i { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #d9cdb8; transition: transform .2s cubic-bezier(.2,.9,.3,1.3); }
+.mod-sw i { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #d9cdb8; transition: transform var(--t-fast) var(--ease-bounce); }
 .mod-sw.on { background: var(--gold); }
 .mod-sw.on i { transform: translateX(18px); background: #1b1420; }
 .mod-sw:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
