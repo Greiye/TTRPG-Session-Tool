@@ -5,8 +5,11 @@
 import { socket, onState, state } from '../client.js';
 import { me } from './identity.js';
 import { current, onShow } from './nav.js';
+import { dieHtml, dragOn, wireDie } from './dragdie.js';
+import { sheetPop } from '../dialog.js';
 
 const { esc } = Stage;
+let pop = null;
 let el = null;
 let shownKey = null;
 const closedCalls = new Set(); // roll call ids this phone pressed Continue on
@@ -14,10 +17,8 @@ const readLocal = new Set(); // handout ids marked read here, before the server 
 
 function close() {
   if (!el) return;
-  const old = el;
-  el = null; shownKey = null;
-  old.classList.add('leaving');
-  setTimeout(() => old.remove(), 220);
+  pop.close();
+  pop = null; el = null; shownKey = null;
 }
 
 // Pick what to show now. Returns { key, kind, html } or null.
@@ -42,7 +43,7 @@ function callPop(S, c, chk) {
     ? `<div class="pp-result ${done.pass == null || chk.hideDc ? '' : done.pass ? 'pass' : 'fail'}"><b>${done.total ?? done.roll}</b><small>d20 ${done.roll}</small></div>
        <p class="note">${chk.hideDc || done.pass == null ? 'The DM will tell you what happens.' : done.pass ? 'Success.' : 'Not this time.'}</p>
        <button class="bigbtn pp-continue" data-pp="call-close">Continue</button>`
-    : `<button class="bigbtn" data-pp="roll">🎲 Roll ${esc(chk.label)} (${sign(bonus)})</button>
+    : `${dragOn() ? dieHtml() : ''}<button class="bigbtn" data-pp="roll">🎲 Roll ${esc(chk.label)} (${sign(bonus)})</button>
        ${c.inspiration > 0 && chk.mode !== 'dis' ? `<button class="btn" data-pp="roll" data-inspire="1">✨ Roll with inspiration (${c.inspiration} left, advantage)</button>` : ''}`;
   return {
     key: `call:${chk.id}:${done ? 'd' : 'w'}:${c.inspiration || 0}`, kind: 'call', id: chk.id,
@@ -68,12 +69,9 @@ function render() {
   if (next.key === shownKey) return;
   const fresh = !el || el.dataset.kind !== next.kind || el.dataset.id !== String(next.id);
   if (fresh) {
-    el?.remove();
-    el = document.createElement('div');
-    el.className = 'pop-scrim phone-pop';
-    el.innerHTML = '<div class="pop-sheet" role="dialog" aria-modal="true"></div>';
-    el.addEventListener('click', onClick);
-    document.body.appendChild(el);
+    pop?.close({ now: true });
+    pop = sheetPop({ cls: 'phone-pop', label: 'Message', onClick }); // no dismiss: it stays until the player answers
+    el = pop.el;
     navigator.vibrate?.([60, 40, 60]);
   }
   el.dataset.kind = next.kind; el.dataset.id = String(next.id);
@@ -81,6 +79,7 @@ function render() {
   const sheet = el.querySelector('.pop-sheet');
   sheet.setAttribute('aria-label', next.kind === 'call' ? 'Roll call' : 'Message');
   sheet.innerHTML = next.html;
+  wireDie(sheet, () => socket.emit('player:answer', {}));
   sheet.classList.toggle('pp-msg', next.kind === 'msg');
   if (fresh) window.Anim?.play(sheet, next.kind === 'msg' ? 'unfold' : 'pop', null);
   else sheet.querySelector('.pp-result, .pp-opts .primary')?.classList.add('pp-bump');
