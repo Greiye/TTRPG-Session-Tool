@@ -4,7 +4,7 @@ Written by `npm run dupes` (`tools/dupes.js`); do not edit by hand. It lists cod
 to-do list for small merges. A match is a suggestion: two functions can look alike and still need to stay apart.
 
 - Near-duplicate functions: **8** pairs (at least 40 tokens, 70% alike)
-- Repeated CSS rules: **33** groups (at least 3 declarations, all the same)
+- Repeated CSS rules: **35** groups (at least 3 declarations, all the same)
 - Repeated `@keyframes`: **7** groups
 
 ## Functions
@@ -24,6 +24,8 @@ to-do list for small merges. A match is a suggestion: two functions can look ali
 
 | Declarations | Where | Merge into |
 | --- | --- | --- |
+| 4 | `public/challenges.css:23` `.ch-chips`<br>`public/theme.css:805` `.move-picks` | one rule with every selector |
+| 3 | `public/challenges.css:40` `.ch-try`<br>`public/worldmap.css:20` `.wm-cform` | one rule with every selector |
 | 4 | `public/chronicle.css:47` `.pill small`<br>`public/chronicle.css:87` `.hbar small` | one rule with every selector |
 | 3 | `public/chronicle.css:61` `.fe .nat`<br>`public/style.css:599` `.vote-tv em` | one rule with every selector |
 | 3 | `public/chronicle.css:74` `.hero`<br>`public/style.css:401` `.profile`<br>`public/style.css:420` `.char-dlg form`<br>`public/theme.css:569` `.convo-live`<br>`public/town.css:56` `.tnp` | one rule with every selector |

@@ -273,6 +273,7 @@ module.exports = function dmSockets(socket) {
       state.camp.dice = {};
     }
     if (!state.camp.open && was) log('system', kind ? `Camp is over after a ${kind} rest.` : 'Camp is over. No rest was taken.', { tone: 'call' });
+    if (kind && require('../features').on(state, 'victories')) require('./challenges').onRest(kind); // Respite: cash in victories (Nov 30)
   });
   dm('dm:camp:apply', ({ apply }) => camp.setApply(state.camp, apply));
 
@@ -471,7 +472,9 @@ module.exports = function dmSockets(socket) {
     // End of combat pop-up (Mike, Nov 21) on the TV and phones, when the table saw a fight (not a private prep).
     if (state.combat.active && !state.combat.staged) {
       const foes = state.combat.enemies.filter((e) => (e.side || 'enemy') === 'enemy');
-      combatfx.end({ won: foes.length > 0 && foes.every((e) => e.hp <= 0) });
+      const won = foes.length > 0 && foes.every((e) => e.hp <= 0);
+      combatfx.end({ won });
+      if (require('../features').on(state, 'victories')) require('./challenges').onCombatEnd(won); // Victories (Nov 30)
     }
     Object.assign(state.combat, { active: false, order: [], turn: 0, round: 0, acted: {}, moved: {}, enemies: [], lastMove: null, staged: false });
     state.tokens = {};

@@ -235,7 +235,14 @@ export function isoStage(root, { role, socket, emit = () => {}, charId = () => n
       onTileClick: dm ? ({ x, y }) => { const pend = (last?.pendingPlace || [])[0]; if (!pend) return false; emit('dm:token', { id: pend, x, y }); return true; } : undefined,
       moveLabel: (u) => (u.ap < 0 ? `Move · ${-u.ap * STEP_FT} ft over [M]` : `Move · ${u.ap * STEP_FT} ft left [M]`),
       // DM drags a token: a move that uses its movement (it may go past its speed). The Teleport tool stays free.
-      onUnitDrop: dm ? ({ unitId, x, y }) => { emit('dm:token:move', { id: unitId, x, y }); return true; } : undefined,
+      onUnitDrop: dm ? ({ unitId, x, y, snapped }) => {
+        if (snapped && force?.id === unitId) { applyForce(x, y); return true; }
+        emit('dm:token:move', { id: unitId, x, y }); return true;
+      } : undefined,
+      // Forced movement (Nov 30): while a push, pull or slide is armed, the dragged token snaps along its lane.
+      onUnitDrag: dm ? ({ unitId, x, y }) => (force?.id === unitId && force.lanes ? snapTo(x, y) : null) : undefined,
+      // Triggered action (Nov 30): drop one token on another for a free strike or a push, pull or slide.
+      onUnitDropOnUnit: dm ? ({ unitId, targetId, clientX, clientY }) => (forceOn() ? (openTrigger(unitId, targetId, clientX, clientY), true) : false) : undefined,
       onUnitMenu: dm ? ({ unit, clientX, clientY }) => openMenu(unit.id, clientX, clientY) : undefined,
       formatCost: (tiles) => `${tiles * STEP_FT} ft`,
       showPips: false,
@@ -255,7 +262,7 @@ export function isoStage(root, { role, socket, emit = () => {}, charId = () => n
     if (phone) { battle.on('ready', () => followMe()); battle.on('turnStart', () => followMe()); if (pad) dpad(); }
     anchors();
   }
-  function unmount() { stopPad(); closeMenu(); onSelect?.(null); tray = cov = padEl = null; camKey = ''; ro?.disconnect(); battle?.destroy(); layer?.remove(); layer = battle = transport = ro = null; }
+  function unmount() { stopPad(); closeMenu(); disarm(); onSelect?.(null); tray = cov = padEl = null; camKey = ''; ro?.disconnect(); battle?.destroy(); layer?.remove(); layer = battle = transport = ro = null; }
 
   // TV camera (Mike, Nov 21): the DM turns it a quarter turn at a time, or looks straight down (state.combat.cam).
   function applyCam(force = false) {
@@ -423,6 +430,7 @@ export function isoStage(root, { role, socket, emit = () => {}, charId = () => n
         { h: 'Hit points', row: true, wrap: false, items: [-5, -1, 1, 5].map((d) => ({ label: `${d > 0 ? '+' : ''}${d}`, tone: d < 0 ? 'neg' : 'pos', keep: true, run: () => emit('dm:hp', { id, delta: d }) })) },
         { h: 'Conditions', row: true, items: MENU_CONDITIONS.map((n) => ({ label: n, on: conds.includes(n), keep: true, run: () => emit('dm:condition', { id, name: n, on: !conds.includes(n) }) })) },
         { h: 'Light', row: true, items: LIGHT_CHOICES.map(([v, n]) => ({ label: n, on: light === v, keep: true, run: () => emit('dm:token:light', { id, light: v }) })) },
+        forceOn() && { h: 'Forced movement', items: forceItems(id, turnId && turnId !== id && s.tokens?.[turnId] ? turnId : null) },
         { items: [
           { label: '🎯 Centre camera', run: () => { const t = last?.tokens?.[id]; if (t) battle?.camera.focus(t.x, t.y); } },
           moved && { label: `↺ Give back movement (${moved} ft used)`, run: () => emit('dm:move:reset', { id }) },
@@ -434,6 +442,88 @@ export function isoStage(root, { role, socket, emit = () => {}, charId = () => n
       rebuild: () => menuSpec(id),
     };
   }
+  // ----- Forced movement and triggered actions (Nov 30, src/forced.js) -----
+  // Arm a push, pull or slide: the server sends the lane(s); the DM drags the token and it snaps along them.
+  let force = null; let forceEl = null;
+  const forceOn = () => !window.Features?.off(last, 'forcedMove');
+  const nameOf = (id) => (last?.players.find((p) => p.id === id) || last?.combat.enemies.find((e) => e.id === id))?.name || '';
+  const VERB = { push: 'Push', pull: 'Pull', slide: 'Slide' };
+  function forceItems(id, src) {
+    const counts = (kind) => ({ title: `${VERB[kind]} ${nameOf(id)}`, sections: [{ row: true, items: [1, 2, 3, 4, 5].map((n) => ({ label: `${n}`, run: () => arm(id, kind, n, src) })) }] });
+    const items = [];
+    if (src) items.push({ label: `↤ Push away from ${nameOf(src)}`, sub: () => counts('push') }, { label: `↦ Pull toward ${nameOf(src)}`, sub: () => counts('pull') });
+    items.push({ label: '⇄ Slide', sub: () => counts('slide') });
+    if (last?.combat?.forced?.id === id) items.push({ label: '↺ Put back (last forced move)', run: () => emit('dm:force:undo') });
+    return items;
+  }
+  async function arm(id, kind, n, src) {
+    const r = await new Promise((res) => socket.emit('dm:force:lanes', { id, kind, n, src }, res));
+    if (!r?.ok) { banner(r?.error || 'No lane.'); return; }
+    force = { id, kind, n, src, lanes: r.lanes };
+    battle?.select?.(id);
+    const any = r.lanes.some((l) => l.tiles.length);
+    banner(any ? `${VERB[kind]} ${nameOf(id)} up to ${n}${src && kind !== 'slide' ? ` (${kind === 'push' ? 'away from' : 'toward'} ${nameOf(src)})` : ''}: drag it along the orange squares.` : `${nameOf(id)} cannot move that way: ${r.lanes[0]?.stop?.name || 'blocked'}.`, true);
+    battle?.guide?.(r.lanes.flatMap((l) => l.tiles.map(([a, b]) => [a, b])));
+    battle?.flash?.(id, { color: '#f2a93a' });
+  }
+  function disarm() { force = null; forceEl?.remove(); forceEl = null; battle?.guide?.(null); }
+  function banner(text, cancel = false) {
+    if (!layer) return;
+    forceEl?.remove();
+    forceEl = document.createElement('div');
+    forceEl.className = 'iso-force';
+    forceEl.setAttribute('role', 'status');
+    forceEl.innerHTML = `<span>${Stage.esc(text)}</span>${cancel ? '<button type="button" class="btn small">Cancel</button>' : ''}`;
+    forceEl.querySelector('button')?.addEventListener('click', disarm);
+    layer.append(forceEl);
+    if (!cancel) setTimeout(() => { if (!force) { forceEl?.remove(); forceEl = null; } }, 3000);
+  }
+  // The lane square nearest the pointer. Slide: the lane that points most toward the pointer.
+  function snapTo(x, y) {
+    const t = last?.tokens?.[force.id];
+    if (!t) return null;
+    const dx = x - t.x; const dy = y - t.y;
+    const tiles = force.lanes.flatMap((l) => l.tiles.map(([a, b]) => [a, b]));
+    if (!dx && !dy) return { tiles, x: null, y: null };
+    // Forgiving on purpose: the token follows the pointer's progress along the lane, however far off the line
+    // the pointer wanders, so a rough drag on a tilted camera still lands where the DM meant.
+    let best = null;
+    for (const l of force.lanes) {
+      if (!l.tiles.length) continue;
+      const len2 = l.dir[0] ** 2 + l.dir[1] ** 2;
+      const along = (dx * l.dir[0] + dy * l.dir[1]) / len2; // squares along the lane
+      const cos = (dx * l.dir[0] + dy * l.dir[1]) / (Math.hypot(dx, dy) * Math.sqrt(len2));
+      if (along < 0.5 || cos <= 0) continue;
+      const k = Math.max(1, Math.min(l.tiles.length, Math.round(along)));
+      if (!best || cos > best.cos) best = { cos, tile: l.tiles[k - 1] };
+    }
+    return best ? { tiles, x: best.tile[0], y: best.tile[1] } : { tiles, x: null, y: null };
+  }
+  function applyForce(x, y) {
+    const f = force;
+    disarm();
+    socket.emit('dm:force:apply', { id: f.id, kind: f.kind, n: f.n, src: f.src, x, y }, (r) => { if (r?.error) banner(r.error); });
+  }
+  // Drop a token on another: a triggered action menu (free strike, or push, pull or slide the target).
+  function openTrigger(by, target, cx, cy) {
+    const s = last;
+    const a = s.players.find((p) => p.id === by) || s.combat.enemies.find((e) => e.id === by);
+    const t = nameOf(target);
+    if (!a) return;
+    const used = s.combat?.triggered?.[by] === s.combat?.round && s.combat?.active;
+    const strikes = s.players.some((p) => p.id === by) ? [{ label: '⚔ Free strike', run: () => emit('dm:trigger', { by, target }) }]
+      : (a.attacks?.length ? a.attacks : [{ name: 'Attack' }]).map((at, i) => ({ label: `⚔ ${at.name}${at.atk != null ? ` ${at.atk >= 0 ? '+' : ''}${at.atk}` : ''}`, run: () => emit('dm:trigger', { by, target, attack: i }) }));
+    menuFor = null;
+    Ctx.openMenu({
+      x: cx, y: cy, title: `⚡ ${a.name} → ${t}`, sub: used ? 'Triggered action already used this round (this one is extra)' : 'Triggered action, out of turn',
+      sections: [
+        { h: 'Strike', items: strikes },
+        { h: `Move ${t}`, items: forceItems(target, by).filter((it) => it.sub) },
+      ],
+    });
+  }
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && force) disarm(); });
+
   function openMenu(id, cx, cy) {
     menuFor = id;
     const spec = menuSpec(id);
@@ -464,5 +554,9 @@ export function isoStage(root, { role, socket, emit = () => {}, charId = () => n
     get battle() { return battle; },
     fit: () => battle?.camera.fit(),
     menu: (id, x = 200, y = 200) => openMenu(id, x, y), // for tests and debugging
+    arm: (id, kind, n, src) => arm(id, kind, n, src), // forced movement, for tests
+    snap: (x, y) => (force ? snapTo(x, y) : null),
+    get force() { return force; },
+    trigger: (by, target, x = 200, y = 200) => openTrigger(by, target, x, y),
   };
 }

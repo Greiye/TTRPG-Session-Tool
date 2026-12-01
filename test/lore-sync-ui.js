@@ -6,7 +6,9 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const PORT = 5000 + Math.floor(Math.random() * 100);
+// 5060 and 5061 (SIP) are on the browser's unsafe-port list: navigating there fails, so never pick them.
+let PORT;
+do PORT = 5000 + Math.floor(Math.random() * 100); while (PORT === 5060 || PORT === 5061);
 const B = `http://127.0.0.1:${PORT}`;
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'tavern-lsync-'));
 const SHOTS = process.env.SHOTS;
