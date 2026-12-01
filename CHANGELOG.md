@@ -23,6 +23,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **Run skill for agents** (Nov 25). `.claude/skills/run-tavern-screen/`: `driver.mjs` boots the server on a temp data dir, opens DM, TV and phone pages in headless Chromium and takes line commands (join, mode, emit, click, hold, ss, state); `SKILL.md` documents it with the gotchas (TV stats card, world map in social, hold-to-start conversation).
 
 ### Fixed
+- TV: the "Respite: +N experience" card now shows at the first cash-in of a session (it was skipped when no victories had been cashed in before), centred on the screen.
 - `test/lore-sync-ui.js` never picks port 5060 or 5061 (the browser refuses them, which failed CI at random).
 - `test/bulbs.js` waits for the TV's copy of the state before checking it (it could land a moment after the DM's and fail at random).
 - **Right-click side menus and the Nov 18 window test** (Nov 28). A side menu opened with the Right arrow no longer closes when the mouse happens to rest on the menu (CI run on PR #167). `test/nov18-ui.js` now checks that the open tool window shows all its content, since the tools column may scroll now that windows grow to fit.
