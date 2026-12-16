@@ -169,6 +169,8 @@ Layout:
 ## Running it without a Node install (packaging)
 
 - **Start script:** `./start.sh` (Mac/Linux) or `start.cmd` (Windows). Needs Node.js 20 or newer; installs packages on first run.
-- **Docker:** `docker build -t tavern-screen .`, then run it with the ports 3000 and 3443 published and `data/` and `uploads/` mounted so saves survive restarts.
+- **Docker:** `docker build -t tavern-screen .`, then `docker run -d --name tavern --restart unless-stopped --network host -v tavern-data:/app/data -v tavern-uploads:/app/uploads tavern-screen` (on Docker Desktop, map ports 3000 and 3443 and set `PUBLIC_HOST` instead).
+- **Linux server (systemd):** `sudo deploy/install.sh` installs it as the `tavern-screen` service under its own user, with the campaign in `/var/lib/tavern-screen`. The same script upgrades (rolling back by itself if the new release is unhealthy), rolls back, backs up and restores.
+- **Health check:** `GET /health` answers 200 when the server can save, 503 when it can't.
 
-These are untested in this environment (no Docker here). Please try them and report what breaks.
+[docs/operations.md](docs/operations.md) is the runbook: install, upgrade, logs, rollback, backup and restore. CI builds the Docker image and smoke-tests the running container, and walks the whole systemd runbook on a real systemd host, on every push.

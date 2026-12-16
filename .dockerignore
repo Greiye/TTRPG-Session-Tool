@@ -4,5 +4,11 @@ uploads
 test
 screenshots
 tools
+!tools/backup.js
+!tools/doctor.js
+deploy
+.git
+.github
+.claude
 *.bundle
 *.zip

@@ -33,3 +33,23 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+
+  # Linux packaging (Dec 16): build the Docker image and smoke-test the running container
+  # (health, HTTPS, non-root, saves on docker stop, data survives a container swap, backup).
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -t tavern-screen:ci .
+      - run: test/docker-smoke.sh tavern-screen:ci
+
+  # systemd install on a real systemd host (the runner): install, upgrade, rollback (by hand and automatic
+  # on a broken release), backup, restore, uninstall. See deploy/install.sh and docs/operations.md.
+  systemd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: sudo env PATH="$PATH" CI=true test/systemd-smoke.sh

@@ -7,7 +7,7 @@ const https = require('https');
 const { Server } = require('socket.io');
 const hub = require('./src/hub');
 const { PORT, DM_KEY, HTTPS, HTTPS_PORT } = require('./src/config');
-const { baseUrl, joinUrl, codmUrl, isLocalAddr } = require('./src/net');
+const { baseUrl, joinUrl, codmUrl, isLocalAddr, containerHint, inContainer, lanAddresses } = require('./src/net');
 
 const app = express();
 // Plain HTTP stays for the laptop itself (localhost is already a secure origin) and as a fallback.
@@ -39,6 +39,9 @@ const listening = () => {
   console.log(`  Social Mstr : ${codmUrl('social')}`);
   console.log(`  Remote DM   : ${baseUrl()}/dm?key=${DM_KEY}`);
   if (HTTPS) console.log(`  HTTPS       : on, port ${HTTPS_PORT}. Phones show a one-time certificate warning; see README.`);
+  console.log(`  Health      : http://localhost:${PORT}/health`);
+  const hint = containerHint({ inContainer: inContainer(), publicHost: process.env.PUBLIC_HOST, addrs: lanAddresses() });
+  if (hint) console.warn(`\n  Note: ${hint}`);
   console.log('');
 };
 // A taken port (the game already open in another window) gets a plain message instead of a stack trace.

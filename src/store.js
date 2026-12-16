@@ -27,6 +27,8 @@ function writeJson(file, data) {
 
 // A debounced save that never takes the server down: a failed write is logged and tried again
 // shortly, so a locked or full disk loses nothing once it clears. flush() writes now (shutdown).
+// Files whose last save failed (shown by GET /health, src/health.js).
+const failingFiles = new Set();
 function saver(file, getData, ms = 300) {
   let timer = null;
   let warned = false;
@@ -37,10 +39,12 @@ function saver(file, getData, ms = 300) {
       writeJson(file, getData());
       if (warned) console.warn(`  Saved ${path.basename(file)} again.`);
       warned = false;
+      failingFiles.delete(file);
       return true;
     } catch (e) {
       if (!warned) console.warn(`  Could not save ${path.basename(file)} (${e.code || e.message}); trying again.`);
       warned = true;
+      failingFiles.add(file);
       if (retry) timer = setTimeout(() => write(true), 2000);
       return false;
     }
@@ -138,4 +142,5 @@ const campaign = saver(FILE, () => latest());
 function scheduleSave(getSnapshot) { latest = getSnapshot; campaign.schedule(); }
 function flush(getSnapshot) { latest = getSnapshot; return campaign.flush(); }
 
-module.exports = { EXTRA, FILE, VERSION, snapshot, restore, load, scheduleSave, flush, writeJson, readJson, saver };
+const failingSaves = () => [...failingFiles].map((f) => path.basename(f));
+module.exports = { EXTRA, FILE, VERSION, snapshot, restore, load, scheduleSave, flush, writeJson, readJson, saver, failingSaves };

@@ -14,6 +14,7 @@ const layered = require('./layered');
 const QR_COLORS = { dark: '#1b1420', light: '#f4ead5' };
 
 module.exports = function routes(app) {
+  require('./health').route(app); // before static files, so nothing in public/ can shadow it
   app.use(express.static(PUBLIC_DIR));
   app.get('/', (_req, res) => res.redirect('/dm'));
   for (const page of ['dm', 'screen', 'play', 'codm', 'story']) {
