@@ -108,6 +108,20 @@ module.exports = function routes(app) {
     broadcast();
     res.json(out);
   });
+  // Lore bundle v1 (src/loreadapter.js): the world store in the format MLLM-Texttale, the Artheria 3D prototype and
+  // the lore repo share. ?notes=0 leaves the DM notes out.
+  const lore = require('./loreadapter');
+  app.get('/api/lore/export', (req, res) => {
+    if (!dmOnly(req)) return res.sendStatus(403);
+    res.attachment(`lore-${stamp()}.lore.json`).json(lore.exportLore({ includeGmNotes: req.query.notes !== '0' }));
+  });
+  app.post('/api/lore/import', express.json({ limit: '50mb' }), (req, res) => {
+    if (!isDm(req)) return res.sendStatus(403);
+    const out = lore.importLore(req.body);
+    if (out.error) return res.status(400).json(out);
+    broadcast();
+    res.json(out);
+  });
   // Back up everything (S5): data/ and uploads/ as one zip, written to a temp file, then sent.
   app.get('/api/backup', (req, res) => {
     if (!dmOnly(req)) return res.sendStatus(403);

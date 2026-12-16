@@ -1,0 +1,500 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Greiye/lore-schema/schema/lore-bundle.v1.schema.json",
+  "title": "Lore bundle v1",
+  "description": "One world's lore, shared between Mike's apps (Tavern Screen, MLLM-Texttale, Tales of Artheria 3D, the lore repo). Entities are keyed by stable ids '<kind>.<slug>'.",
+  "type": "object",
+  "required": [
+    "format",
+    "schemaVersion",
+    "world",
+    "entities"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "lore-bundle"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "world": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "app"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/app"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "includesGmNotes": {
+      "type": "boolean",
+      "description": "False when gmNotes were stripped on export (a player-safe bundle)."
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity"
+      },
+      "maxItems": 20000
+    }
+  },
+  "$defs": {
+    "kind": {
+      "enum": [
+        "character",
+        "location",
+        "faction",
+        "creature",
+        "item",
+        "event",
+        "lore"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(character|location|faction|creature|item|event|lore)\\.[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.[a-z0-9]+(?:-[a-z0-9]+)*)*$",
+      "maxLength": 120,
+      "description": "Stable id '<kind>.<slug>', lowercase, dot-separated. Never reused or changed once issued."
+    },
+    "ref": {
+      "$ref": "#/$defs/id"
+    },
+    "app": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 40,
+      "description": "App key, e.g. tavern-screen, texttale, artheria-3d, lore-repo."
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "rel": {
+          "type": "string",
+          "maxLength": 60
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "required": [
+        "key",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "maxItems": 50
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Markdown."
+        },
+        "gmNotes": {
+          "type": "string",
+          "maxLength": 50000,
+          "description": "GM-only. Never shown to players."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "maxItems": 40
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          },
+          "maxItems": 500
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "maxItems": 500
+        },
+        "xref": {
+          "type": "object",
+          "description": "This entity's native id in each app, so a round trip lands on the same record.",
+          "propertyNames": {
+            "$ref": "#/$defs/app"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "ext": {
+          "type": "object",
+          "description": "App-only fields with no shared meaning, kept so a round trip loses nothing.",
+          "propertyNames": {
+            "$ref": "#/$defs/app"
+          },
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/app"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "character"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "role": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "race": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "pronouns": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "location": {
+                "$ref": "#/$defs/ref"
+              },
+              "factions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                },
+                "maxItems": 200,
+                "uniqueItems": true
+              },
+              "id": {
+                "pattern": "^character\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "location"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "locationType": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "region": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "parent": {
+                "$ref": "#/$defs/ref"
+              },
+              "id": {
+                "pattern": "^location\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "faction"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "goals": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                },
+                "maxItems": 200,
+                "uniqueItems": true
+              },
+              "base": {
+                "$ref": "#/$defs/ref"
+              },
+              "id": {
+                "pattern": "^faction\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "creature"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "habitat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "danger": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "id": {
+                "pattern": "^creature\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "item"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "itemType": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "holder": {
+                "$ref": "#/$defs/ref"
+              },
+              "id": {
+                "pattern": "^item\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "event"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "when": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "In-world date, free text."
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Real-world date (a play session), YYYY-MM-DD."
+              },
+              "at": {
+                "$ref": "#/$defs/ref"
+              },
+              "participants": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ref"
+                },
+                "maxItems": 200,
+                "uniqueItems": true
+              },
+              "id": {
+                "pattern": "^event\\."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "lore"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "category": {
+                "type": "string",
+                "maxLength": 60,
+                "description": "book, story, session, song, note, people, ..."
+              },
+              "id": {
+                "pattern": "^lore\\."
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "includesGmNotes": {
+            "const": false
+          }
+        },
+        "required": [
+          "includesGmNotes"
+        ]
+      },
+      "then": {
+        "properties": {
+          "entities": {
+            "items": {
+              "not": {
+                "required": [
+                  "gmNotes"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$comment": "Rules JSON Schema cannot say, checked by src/lore.ts validate(): ids are unique, and (with refs: 'error') every ref and link points at an id in the bundle."
+}
