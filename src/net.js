@@ -31,6 +31,15 @@ const joinUrl = (room) => `${baseUrl()}/play${room ? `?room=${room}` : ''}`;
 const codmUrl = (role = 'codm') => (role === 'battle' ? `${baseUrl()}/dm?key=${BATTLE_KEY}`
   : role === 'social' ? `${baseUrl()}/dm?key=${SOCIAL_KEY}`
   : role === 'music' ? `${baseUrl()}/dm?key=${MUSIC_KEY}` : `${baseUrl()}/dm?key=${CODM_KEY}`); // the co-DM is a second DM
+// Docker on a bridge network (the default) only sees its own 172.x address, so the QR code would send phones
+// somewhere they can't reach. Returns a hint for the startup log, or null. Pure, for test/health.js.
+function containerHint({ inContainer, publicHost, addrs }) {
+  if (!inContainer || publicHost) return null;
+  if (addrs.some((a) => a.virtual)) return null; // --network host: the host's own adapters (docker0 is one) are visible
+  return `Running in a container on a bridge network: phones would get ${addrs[0]?.address || 'no address'}. `
+    + 'Set PUBLIC_HOST to this computer\'s LAN IP, or run with --network host (docs/operations.md).';
+}
+const inContainer = () => require('fs').existsSync('/.dockerenv') || require('fs').existsSync('/run/.containerenv');
 const isLocalAddr = (a) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(a);
 
-module.exports = { lanAddresses, lanAddress, setHost, baseUrl, joinUrl, codmUrl, isLocalAddr };
+module.exports = { lanAddresses, lanAddress, setHost, baseUrl, joinUrl, codmUrl, isLocalAddr, containerHint, inContainer };

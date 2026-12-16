@@ -1,0 +1,67 @@
+# systemd unit for the TTRPG Session Tool on a Linux host (docs/operations.md).
+# deploy/install.sh fills in the @...@ values and installs it as /etc/systemd/system/tavern-screen.service:
+#   @NODE@      absolute path of the node binary (20 or newer)
+#   @APP_DIR@   the release symlink, /opt/tavern-screen/current
+#   @ENV_FILE@  /etc/tavern-screen/tavern-screen.env (keys, PUBLIC_HOST, ports)
+#   @USER@      the service account, tavern
+# The campaign lives in /var/lib/tavern-screen (StateDirectory), outside the code, so upgrades and rollbacks
+# never touch it.
+
+[Unit]
+Description=TTRPG Session Tool (Tavern Screen)
+Documentation=file://@APP_DIR@/docs/operations.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@APP_DIR@
+Environment=NODE_ENV=production
+Environment=DATA_DIR=/var/lib/tavern-screen/data
+Environment=UPLOAD_DIR=/var/lib/tavern-screen/uploads
+EnvironmentFile=-@ENV_FILE@
+ExecStart=@NODE@ server.js
+# SIGTERM makes the server flush its saves (src/state.js) and exit 0.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=2
+
+# Writable state: /var/lib/tavern-screen, created and owned for @USER@ by systemd.
+StateDirectory=tavern-screen
+StateDirectoryMode=0750
+UMask=0027
+
+# Hardening. The code is read-only; the server only needs its state folder, the network and its own /tmp.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+# AF_NETLINK: Node reads the LAN addresses for the join QR code.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# No MemoryDenyWriteExecute: V8's JIT needs writable, executable memory.
+
+[Install]
+WantedBy=multi-user.target
