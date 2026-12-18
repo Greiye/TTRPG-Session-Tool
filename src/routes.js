@@ -14,6 +14,7 @@ const layered = require('./layered');
 const QR_COLORS = { dark: '#1b1420', light: '#f4ead5' };
 
 module.exports = function routes(app) {
+  require('./health').route(app); // before static files, so nothing in public/ can shadow it
   app.use(express.static(PUBLIC_DIR));
   app.get('/', (_req, res) => res.redirect('/dm'));
   for (const page of ['dm', 'screen', 'play', 'codm', 'story']) {
@@ -104,6 +105,20 @@ module.exports = function routes(app) {
   app.post('/api/import', express.json({ limit: '200mb' }), (req, res) => {
     if (!isDm(req)) return res.sendStatus(403);
     const out = bundle.importBundle(req.body);
+    if (out.error) return res.status(400).json(out);
+    broadcast();
+    res.json(out);
+  });
+  // Lore bundle v1 (src/loreadapter.js): the world store in the format MLLM-Texttale, the Artheria 3D prototype and
+  // the lore repo share. ?notes=0 leaves the DM notes out.
+  const lore = require('./loreadapter');
+  app.get('/api/lore/export', (req, res) => {
+    if (!dmOnly(req)) return res.sendStatus(403);
+    res.attachment(`lore-${stamp()}.lore.json`).json(lore.exportLore({ includeGmNotes: req.query.notes !== '0' }));
+  });
+  app.post('/api/lore/import', express.json({ limit: '50mb' }), (req, res) => {
+    if (!isDm(req)) return res.sendStatus(403);
+    const out = lore.importLore(req.body);
     if (out.error) return res.status(400).json(out);
     broadcast();
     res.json(out);
