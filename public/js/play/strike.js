@@ -145,6 +145,7 @@ function drawSteps(field, steps) {
   });
 }
 
+import { takeCry } from './cry.js';
 let open = null;
 export const isOpen = () => !!open;
 const pref = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -189,7 +190,7 @@ export function openStrike(foe, hero, opts = {}) {
     timers.forEach(clearTimeout); clearTimeout(holdTimer); clearInterval(buzz);
     socket.off('cfx', onCue);
     el.classList.add('closing');
-    setTimeout(() => el.remove(), 250);
+    setTimeout(() => el.remove(), 320);
     open = null;
     resolve();
   }
@@ -221,7 +222,7 @@ export function openStrike(foe, hero, opts = {}) {
     if (style === 'combo') field.querySelectorAll('.strike-node').forEach((d, i) => { d.style.animationDelay = `${i * 70}ms`; d.classList.add('burst'); });
     navigator.vibrate?.(style === 'pierce' ? [10, 30, 60] : style === 'combo' ? [] : [45]);
     const move = pick !== 'strike' ? moves[pick]?.name : undefined; // a named special move is called out on the TV log
-    later(() => socket.emit('player:combat', { act: 'attack', target: foe.id, style, move }), PAUSE_MS);
+    later(() => socket.emit('player:combat', { act: 'attack', target: foe.id, style, move, cry: takeCry() }), PAUSE_MS);
     later(close, 4000); // no answer (no line of sight, turn moved on): close anyway
   }
 
@@ -476,7 +477,7 @@ export function openMoveBuilder(hero, index = null) {
       : steps.length >= MAX_STEPS ? `That's ${MAX_STEPS} steps, the most a move can have`
       : `Pick a step, then tap the body to place it (${steps.length} of ${MAX_STEPS})`;
   };
-  const close = () => { el.classList.add('closing'); setTimeout(() => el.remove(), 250); };
+  const close = () => { el.classList.add('closing'); setTimeout(() => el.remove(), 320); };
   field.addEventListener('click', (e) => {
     if (steps.length >= MAX_STEPS) return;
     const b = geometry(field).toBox(localIn(field, e));

@@ -13,6 +13,7 @@
   <script src="/features.js"></script>
   <link rel="stylesheet" href="/challenges.css">
   <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/tableplay.css">
   <link rel="stylesheet" href="/combatfx.css">
   <link rel="stylesheet" href="/ctxmenu.css">
   <link rel="stylesheet" href="/designer.css">
@@ -56,6 +57,7 @@
             <div id="convoOut" class="convo-pool" role="group" aria-label="Not in the conversation" data-drop="out"></div>
             <div id="convoLiveErr" class="note" role="alert"></div>
           </div>
+          <div class="card npc-memory" id="npcMemory" hidden></div>
           <!-- Rows (Mike, Nov 17; Nov 21): Emotions and Dialogue side by side, then NPC, then Live voice. -->
           <div class="social-grid social-rows">
         <div class="card social-emo">
@@ -74,6 +76,7 @@
           <div class="row">
             <input id="npcName" class="grow" placeholder="NPC name">
           </div>
+          <div id="npcVoice"></div>
           <h3>On the scene <span class="note">up to 5 NPCs or items</span></h3>
           <div id="castList" class="cast-list"></div>
           <div class="row">
@@ -388,6 +391,11 @@
       <h3>Roll call <span class="note" id="callStatus"></span></h3>
       <!-- The DC ladder is the top segment of the Roll call window (Mike, Nov 17). -->
       <div class="row dc-ladder-row"><span class="note">DC ladder:</span> <div id="dcLadder" class="row"></div></div>
+      <!-- Quick rolls sit in the Roll call window, not a window of their own, so the Rolls tab still fits without scrolling (Nov 25). -->
+      <div id="keyBank" class="kb-section">
+        <div class="note"><b>Quick rolls</b>: one tap rolls for that character.</div>
+        <div id="kbParty"></div>
+      </div>
       <!-- Each drop-down gets its own row so its text is not cut off in the tools column (Mike, Nov 15). -->
       <label class="fld call-fld">Preset<select id="callPreset"><option value="">Custom</option></select></label>
       <label class="fld call-fld">Roll type<select id="callKind"><option value="skill">Skill</option><option value="save">Save</option><option value="ability">Ability</option></select></label>
@@ -410,6 +418,11 @@
       <input id="callPass" placeholder="On success, e.g. You spot the tracks.">
       <input id="callFail" placeholder="On failure, e.g. Nothing out of place.">
       <div id="checkResults" class="list"></div>
+      <div class="kb-edit"><div class="note"><b>Quick rolls per profession</b></div>
+        <div class="row"><select id="kbCls" style="width:auto" aria-label="Profession"></select><input id="kbKeys" class="grow" maxlength="400" placeholder="Stealth, Sneak = Stealth" aria-label="Skills for this profession"><button class="btn small" id="kbSave">Save</button></div>
+        <p class="note" id="kbMsg" aria-live="polite">Skills each profession leans on, with commas. Name = Skill gives one your own name. Empty goes back to the rules.</p>
+        <div class="row"><button class="btn small" id="tipsReset">Show phone tips again</button><span class="note" id="tipsMsg" aria-live="polite"></span></div>
+      </div>
     </div>
     <div class="card" data-tab="rolls" data-panel="exploration social combat">
       <h3>Roll dice <span class="note">Secret rolls only show here</span></h3>
@@ -521,7 +534,7 @@
     <div class="card lore-card" data-tab="lore" id="loreCard">
       <h3>📚 Lore <span class="note" id="loreCount"></span></h3>
       <div class="lore-cats" id="loreCats" role="tablist" aria-label="Lore categories"></div>
-      <div class="row"><input id="loreFind" class="grow" placeholder="Search the lore"><button class="btn small" id="lorePull" title="Add world map places and dungeons, and the NPCs on the scene, that the lore does not have yet">⤓ From the table</button></div>
+      <div class="row"><input id="loreFind" class="grow" placeholder="Search the lore"><select id="loreSort" style="width:auto" aria-label="Sort lore"><option value="name">A to Z</option><option value="scale">Smallest first</option></select><button class="btn small" id="lorePull" title="Add world map places and dungeons, and the NPCs on the scene, that the lore does not have yet">⤓ From the table</button></div>
       <div class="row lore-sync"><button class="btn small" id="loreRepoPull" title="Read the library books, characters and table pages from the lore repo into this tab">⤓ Pull lore repo</button><button class="btn small" id="loreRepoPush" title="Write the entries made or changed here to content/table/ in the lore repo. DM notes stay here.">⤒ Push to lore repo <small id="lorePending"></small></button></div>
       <div class="row"><select id="loreCat" style="width:auto" aria-label="Category"></select><input id="loreName" class="grow" maxlength="80" placeholder="Name"><button class="btn primary" id="loreAdd">Add</button></div>
       <p class="note" id="loreMsg" aria-live="polite"></p>
@@ -647,6 +660,7 @@
   <script src="/rollpop.js"></script>
   <script src="/combatfx.js"></script>
   <script src="/anim.js"></script>
+  <script src="/tableplay.js"></script>
   <script src="/dungeon.js"></script>
   <script src="/town.js"></script>
   <script src="/stage.js"></script>
