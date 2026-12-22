@@ -114,7 +114,10 @@ module.exports = function routes(app) {
   const lore = require('./loreadapter');
   app.get('/api/lore/export', (req, res) => {
     if (!dmOnly(req)) return res.sendStatus(403);
-    res.attachment(`lore-${stamp()}.lore.json`).json(lore.exportLore({ includeGmNotes: req.query.notes !== '0' }));
+    // File name <app>-<world>[-players].lore.json, the same pattern Tales of Artheria and Iron Sparrow use.
+    const notes = req.query.notes !== '0';
+    const out = lore.exportLore({ includeGmNotes: notes });
+    res.attachment(`${lore.APP}-${out.world.id}${notes ? '' : '-players'}.lore.json`).json(out);
   });
   app.post('/api/lore/import', express.json({ limit: '50mb' }), (req, res) => {
     if (!isDm(req)) return res.sendStatus(403);
