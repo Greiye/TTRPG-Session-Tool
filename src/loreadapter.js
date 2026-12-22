@@ -211,7 +211,9 @@ function importLore(bundle) {
     const prev = w[r.id];
     // Newer wins, the same rule as lore-schema's merge(): an older copy never overwrites the table's words.
     if (prev && r.updatedAt && prev.updatedAt && Date.parse(prev.updatedAt) > Date.parse(r.updatedAt)) { res.skipped.push(`${r.id}: the table's copy is newer`); continue; }
-    const out = E.upsert(r, source, w);
+    // Keep the bundle's own date, so the next export from here doesn't read as newer than the lore it came from
+    // (lore-schema merge() is newest-wins and would carry this tool's dropped fields away).
+    const out = E.upsert(r, source, w, { touch: !r.updatedAt });
     if (out.error) res.skipped.push(`${r.id}: ${out.error}`); else entities++;
   }
   writeIds(res.ids);

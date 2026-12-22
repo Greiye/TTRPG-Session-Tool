@@ -49,7 +49,8 @@ function put(w, e, { touch = true } = {}) {
 }
 
 // Create or update from outside the Lore tab (DM editor, bundle import). Returns { entity } or { error }.
-function upsert(input, source = 'tavern-screen', w = world()) {
+// touch: false keeps the record's own updatedAt (a lore bundle import: the date says when the lore last changed).
+function upsert(input, source = 'tavern-screen', w = world(), { touch = true } = {}) {
   const e = { ...input };
   if (!TYPES.includes(e.type)) return { error: `type must be one of ${TYPES.join(', ')}` };
   if (!e.id) e.id = newId(e.type);
@@ -58,7 +59,7 @@ function upsert(input, source = 'tavern-screen', w = world()) {
   for (const k of LOCAL) if (e[k] === undefined && prev?.[k] !== undefined) e[k] = prev[k];
   e.createdAt ??= now();
   e.source = source;
-  return put(w, e);
+  return put(w, e, { touch });
 }
 function remove(id, w = world()) { if (w[id]) { delete w[id]; return true; } return false; }
 const all = (w = world()) => Object.values(w || {});

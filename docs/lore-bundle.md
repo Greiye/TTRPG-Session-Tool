@@ -38,4 +38,11 @@ shared one (`character.oren` becomes `npc_oren`).
 
 Aliases, pronouns, a second faction, facts other than `knows`, a creature's habitat and danger, an item's type and
 holder, and a faction's base have no field here. The import reply counts them under `dropped`. Imported records
-are stamped with the import time, like the campaign bundle import.
+keep the bundle's own `updatedAt`, so the next export from here is not newer than the lore it came from (an entity
+with no date gets the import time). A record here that is newer than the incoming copy is skipped, not overwritten.
+
+## On the DM page
+
+Miscellaneous › Campaign data: **Export lore** (with DM notes), **Export lore for players** (no DM notes) and
+**Import lore**. Files are named `tavern-screen-<world>.lore.json`, the same `<app>-<world>.lore.json` pattern
+Tales of Artheria (`artheria-3d-artheria.lore.json`) and Iron Sparrow (`iron-sparrow-artheria.lore.json`) use.

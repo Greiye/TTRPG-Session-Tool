@@ -86,5 +86,31 @@ const WORLD = {
   ok((await post({ format: 'nope' })).status === 400, 'a bad bundle is a 400');
   const ex2 = await (await fetch(`${h.URL}/api/lore/export`)).json();
   ok(ex2.entities.find((e) => e.xref['tavern-screen'] === npc.id).id === 'character.mirela' && ex2.entities.some((e) => e.id === 'character.oren'), 'the next export keeps every shared id, the imported ones included');
+
+  // Dates: an import keeps the bundle's updatedAt, so this tool's next export is not newer than the lore it came from.
+  const OLD = '2026-03-04T05:06:07.000Z';
+  const dated = { format: 'lore-bundle', schemaVersion: 1, world: { id: 'artheria', name: 'Artheria' }, source: { app: 'iron-sparrow' }, includesGmNotes: false,
+    entities: [{ id: 'lore.the-song', kind: 'lore', name: 'The Song', category: 'codex', body: 'Every machine relays for its neighbours.', updatedAt: OLD }, { id: 'creature.reaver', kind: 'creature', name: 'Reaver', summary: 'Sharp ears.' }] };
+  const r2 = await (await post(dated)).json();
+  ok(r2.entities === 2, `a dated bundle imports (${JSON.stringify(r2)})`);
+  const ex3 = await (await fetch(`${h.URL}/api/lore/export`)).json();
+  ok(ex3.entities.find((e) => e.id === 'lore.the-song').updatedAt === OLD, 'the imported record keeps the bundle\'s date');
+  ok(Date.parse(ex3.entities.find((e) => e.id === 'creature.reaver').updatedAt) > Date.parse(OLD), 'an entity with no date gets the import time');
+  ok(L.toLore([{ id: 'lore_x0000001', type: 'lore', name: 'X', updatedAt: OLD }], { ids: {} }).bundle.entities[0].updatedAt === OLD, 'toLore passes the date through');
+  const r3 = await (await post({ ...dated, entities: [{ ...dated.entities[0], body: 'An older text.', updatedAt: '2025-01-01T00:00:00.000Z' }] })).json();
+  ok(r3.entities === 0 && r3.skipped.length === 1, 'an older copy never overwrites the table\'s record');
+
+  // File names: <app>-<world>[-players].lore.json, the same pattern as the other games.
+  const cd = (await fetch(`${h.URL}/api/lore/export`)).headers.get('content-disposition') || '';
+  const cd0 = (await fetch(`${h.URL}/api/lore/export?notes=0`)).headers.get('content-disposition') || '';
+  ok(/filename="tavern-screen-[a-z0-9-]+\.lore\.json"/.test(cd) && /filename="tavern-screen-[a-z0-9-]+-players\.lore\.json"/.test(cd0), `export file names follow <app>-<world>.lore.json (${cd} | ${cd0})`);
   await h.done(srv);
+
+  // The DM page: Miscellaneous > Campaign data has the three lore tiles, wired to the routes.
+  const fs = require('fs');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'dm.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'dm', 'data.js'), 'utf8');
+  ok(['loreExportBtn', 'lorePlayersBtn', 'loreImportIn'].every((id) => html.includes(`id="${id}"`)), 'the DM page has Export lore, Export lore for players and Import lore');
+  ok(js.includes("$('#loreExportBtn').href = `/api/lore/export") && js.includes('notes=0') && js.includes("fetch('/api/lore/import'"), 'the tiles call the lore routes');
 })().catch((e) => { console.error(e); process.exit(1); });
