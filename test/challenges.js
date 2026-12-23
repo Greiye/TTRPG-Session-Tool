@@ -184,7 +184,8 @@ const { ok, until, call } = h;
   // Review Dec 4: Put back only when the token still stands where it was pushed, onto a free square.
   const push = async () => { const ls2 = await call(dm, 'dm:force:lanes', { id: gob, kind: 'push', n: 2, src: a.me.id }); const e2 = ls2.lanes[0].tiles.at(-1); await call(dm, 'dm:force:apply', { id: gob, kind: 'push', n: 2, src: a.me.id, x: e2[0], y: e2[1] }); return e2; };
   await push();
-  await call(dm, 'dm:token:move', { id: gob, x: 6, y: 6 });
+  dm.emit('dm:token:move', { id: gob, x: 6, y: 6 });
+  await until(() => dm.last.tokens[gob].x === 6);
   ok(await until(() => dm.last.combat.forced === null || dm.last.combat.forced === undefined), 'a normal move ends the Put back offer');
   ok((await call(dm, 'dm:force:undo', {})).error && dm.last.tokens[gob].x === 6, 'so Put back cannot undo the later move');
   dm.emit('dm:token', { id: gob, x: 2, y: 1 });
@@ -214,7 +215,7 @@ const { ok, until, call } = h;
   dm.emit('dm:fog', { on: false });
 
   // Review Dec 4: ending the fight clears Put back and the triggered actions.
-  await call(dm, 'dm:combat:end', {});
+  dm.emit('dm:combat:end');
   ok(await until(() => !dm.last.combat.active && !dm.last.combat.forced && !Object.keys(dm.last.combat.triggered || {}).length), 'combat end clears Put back and triggered actions');
 
   // Module switches.
