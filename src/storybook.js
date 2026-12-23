@@ -13,6 +13,7 @@
 //                                                                            in social mode also the NPC's look (hue,
 //                                                                            sprite, portrait) and the party on the left
 //   { type: 'keep', t, id, on, auto? }                                        the Keep star (auto: kept by the tool)
+//   { type: 'hide', t, id }                                                   a line the DM took back from the table (DM-only now)
 //   { type: 'rewind', t, after }                                              DM undo: earlier records with a higher id are gone
 //   { type: 'end', t } / { type: 'resume', t }                                End Session and Resume
 // A session is one run of the server. A restart within SAME_SESSION_MS of the last record, without End Session,
@@ -189,6 +190,12 @@ const end = () => write({ type: 'end', t: Date.now() });
 const resume = () => write({ type: 'resume', t: Date.now() });
 // DM undo went back to a table whose newest log line or dice result has id `after`.
 const rewind = (after) => write({ type: 'rewind', t: Date.now(), after: Number(after) || 0 });
+// The DM took a line back from the table (a hidden battle cry): from now on the journal shows it DM-only.
+function hide(id) {
+  if (id === undefined || id === null) return;
+  write({ type: 'hide', t: Date.now(), id });
+  if (last?.id === id) last = null;
+}
 
 // The Keep star: no id keeps (or un-keeps) the newest thing the table saw.
 function keep({ id, on, session } = {}) {
@@ -245,6 +252,7 @@ function read(id) {
       items.push({ id: r.id, t: r.t, type: r.type, kind: r.type === 'roll' ? 'roll' : r.kind, text, who: r.who || null, said: r.said || null, emotion: r.emotion || null, vis: r.vis ?? 'all',
         roll: r.roll ?? (r.crit ? 20 : r.fumble ? 1 : undefined), tone: r.tone || null, public: isPublic(r.vis), mood });
     } else if (r.type === 'keep') keepOf.set(r.id, { on: r.on, auto: !!r.auto });
+    else if (r.type === 'hide') { for (const x of items) if (x.id === r.id) Object.assign(x, { vis: 'dm', public: false }); }
     else if (r.type === 'rewind') items = items.filter((x) => typeof x.id !== 'number' || x.id <= r.after);
   }
   for (const x of items) { const k = keepOf.get(x.id); x.kept = !!k?.on; x.auto = !!(k?.on && k.auto); }
@@ -279,4 +287,4 @@ function init({ onKept } = {}) { if (onKept) notify = onKept; }
 // Tests: forget the open file so the next record opens (or continues) a session again.
 function _reset() { cur = null; kept = new Set(); last = null; prevMood = ''; watched = null; lastAuto = 0; pendingMood = null; }
 
-module.exports = { line, roll, watch, keep, end, resume, rewind, list, read, summary, memory, moodOf, isPublic, init, current: () => open().id, _reset, ID_RE };
+module.exports = { line, roll, watch, keep, end, resume, rewind, hide, list, read, summary, memory, moodOf, isPublic, init, current: () => open().id, _reset, ID_RE };

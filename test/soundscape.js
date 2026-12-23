@@ -18,6 +18,28 @@ const { ok, until, call } = h;
   ok(Object.values(ss.ENVS).every((e) => e.layers.every((id) => ids.has(id))), 'every environment layer is a built-in loop');
   ok(loopItems().every((t) => t.placeholder && /placeholder/i.test(t.name)), 'built-in loops are marked placeholder');
   ok(ss.weatherStep({ kind: 'none' }) === 0 && ss.weatherStep({ kind: 'rain', intensity: 3 }) === 3 && ss.weatherStep({ kind: 'storm', intensity: 1 }) === 4 && ss.weatherStep({ kind: 'fog' }) === -1, 'weather maps onto the sun to storm slider');
+  // Review Dec 4: dusk or dawn mid-fight keeps the way back from Epic; dawn always takes the auto crickets away.
+  const st = { audio: { loops: loopItems(), library: [], mix: [] }, story: { seg: 1 }, moodMap: {} };
+  ss.ensure(st);
+  ss.setMood(st, 'calm', 'dm');
+  ss.onClock(st); // the first look only records day or night
+  ss.onMode(st, 'combat');
+  ok(st.soundscape.mood === 'epic', 'combat shifts to Epic');
+  st.story.seg = 3;
+  ss.onClock(st);
+  ok(st.soundscape.layers.some((l) => l.id === 'loop-night') && st.soundscape.auto?.reason === 'Nightfall', 'dusk mid-fight adds night sounds');
+  ok(!ss.saveFav(st, 'Night fight', 'dm').layers.some((l) => l.id === 'loop-night'), 'a favourite does not save the automatic night sounds');
+  ss.onMode(st, 'exploration');
+  ok(st.soundscape.mood === 'calm', 'after the fight the music goes back from Epic, even after dusk');
+  ss.stop(st, 'dm');
+  st.story.seg = 0;
+  ss.onClock(st);
+  ok(!st.soundscape.layers.some((l) => l.id === 'loop-night'), 'dawn removes the auto night sounds with the soundscape stopped');
+  ss.setMood(st, 'calm', 'dm');
+  st.story.seg = 3; ss.onClock(st);
+  st.soundscape.autoNight = false;
+  st.story.seg = 0; ss.onClock(st);
+  ok(!st.soundscape.layers.some((l) => l.id === 'loop-night'), 'and with Night sounds switched off');
   ok(roles.can('music', 'sound:mood') && roles.can('music', 'sound:env') && roles.can('music', 'sound:layer:add') && roles.can('music', 'sound:fav:load'), 'the Music Co-DM runs mood, environment, layers and favourites');
   ok(!roles.can('music', 'sound:master') && !roles.can('music', 'sound:output') && !roles.can('music', 'sound:lock') && !roles.can('music', 'sound:autocombat'), 'the Music Co-DM cannot touch master volume, output, the lock or the combat shift');
   ok(roles.can('music', 'sound:weather') && roles.can('music', 'sound:fav:scene'), 'the Music Co-DM moves the weather and links favourites to scenes (Mike, Nov 17)');

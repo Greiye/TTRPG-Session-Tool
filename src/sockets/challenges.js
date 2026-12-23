@@ -33,19 +33,32 @@ function followMood() {
   cast.mirror(state.social);
 }
 
+// Victories bank only while the Victories module is on (as the camp and combat hooks in dm.js).
+const victoriesOn = () => require('../features').on(state, 'victories');
+
 function endTalk(outcome) {
   const p = N.end(state.negotiation, outcome);
   if (!p) return;
   log('npc', `The talk with ${p.name} ends: ${p.outcome}.`, { tone: 'call' });
-  if (p.interest >= 4) { const e = V.earn(state.victories, 'negotiation', `a deal with ${p.name}`); if (e) log('system', `Victory banked: a deal with ${p.name}.`, { tone: 'good' }); }
+  // One deal per NPC: going back to an NPC already at Yes does not bank it again.
+  if (p.interest >= 4 && !p.banked && victoriesOn()) {
+    const e = V.earn(state.victories, 'negotiation', `a deal with ${p.name}`);
+    if (e) { p.banked = true; log('system', `Victory banked: a deal with ${p.name}.`, { tone: 'good' }); }
+  }
 }
 
 // Montage tests: the characters taking part are the seated ones.
 const party = () => Object.keys(state.players).length;
+// Runs once per result: more marks after the end, or calling the same result again, change nothing.
+// Reopen (call with no result) clears it. The victory banks once per test, even if it is reopened and won again.
 function settleMontage(m) {
-  if (!m.result) return;
+  if (!m.result || m.settled === m.result) return;
+  m.settled = m.result;
   log('narrate', `${m.title}: ${{ success: 'success', partial: 'partial success', failure: 'failure' }[m.result]}.`, { tone: m.result === 'failure' ? 'bad' : 'good' });
-  if (m.result === 'success') { const e = V.earn(state.victories, 'montage', m.title); if (e) log('system', `Victory banked: ${m.title}.`, { tone: 'good' }); }
+  if (m.result === 'success' && !m.banked && victoriesOn()) {
+    const e = V.earn(state.victories, 'montage', m.title);
+    if (e) { m.banked = true; log('system', `Victory banked: ${m.title}.`, { tone: 'good' }); }
+  }
   // A failure on the road or in town loses time: one extra clock segment (the DM can untick it first, or Undo).
   if (m.result === 'failure' && m.lostTime && ['road', 'town'].includes(m.source?.kind) && !m.spent) {
     if (require('../clock').spend(state, 1, `lost time: ${m.title}`, log)) m.spent = 1;
@@ -138,7 +151,12 @@ function sockets(socket) {
     else if (r.round) log('narrate', `${m.title}: round ${r.round}.`);
   });
   dm('dm:mtest:round', () => { if (M.nextRound(state.montageTest)) log('narrate', `${state.montageTest.title}: round ${state.montageTest.round}.`); });
-  dm('dm:mtest:call', ({ result } = {}) => { if (M.call(state.montageTest, result)) settleMontage(state.montageTest); });
+  dm('dm:mtest:call', ({ result } = {}) => {
+    const m = state.montageTest;
+    if (!M.call(m, result)) return;
+    if (!m.result) m.settled = null; // reopened
+    settleMontage(m);
+  });
   dm('dm:mtest:lostTime', ({ on } = {}) => { state.montageTest.lostTime = !!on; });
   dm('dm:mtest:close', () => { M.close(state.montageTest); });
   socket.on('player:mtest:try', ({ text } = {}, ack) => {
@@ -158,7 +176,16 @@ function sockets(socket) {
 
   // ----- Forced movement and triggered actions -----
   const names = () => Object.fromEntries([...Object.values(state.players), ...state.combat.enemies].map((x) => [x.id, x.name]));
-  const srcOf = (sid) => { const t = sid && state.tokens?.[sid]; return t ? { x: t.x, y: t.y, name: names()[sid] } : null; };
+  const srcOf = (sid, nm = names()) => { const t = sid && state.tokens?.[sid]; return t ? { x: t.x, y: t.y, name: nm[sid] } : null; };
+  // Names the party may hear: with fog on, a creature standing where the party cannot see is "something".
+  const seenNames = () => {
+    const all = names();
+    if (!state.map?.fog) return { all, pub: all, sees: () => true };
+    const party = new Set(Object.keys(state.players));
+    const seen = require('../vision').visibleTiles(state.map, state.tokens, party);
+    const sees = (id) => { const t = state.tokens?.[id]; return party.has(id) || (t && seen.has(`${t.x},${t.y}`)); };
+    return { all, sees, pub: Object.fromEntries(Object.entries(all).map(([id, n]) => [id, sees(id) ? n : 'something'])) };
+  };
   // The lanes the DM may drag along (the page asks once, when a push, pull or slide is armed).
   dm('dm:force:lanes', ({ id, kind, n, src } = {}) => {
     if (!state.map || !state.tokens?.[id]) return { error: 'Put it on the map first.' };
@@ -177,12 +204,21 @@ function sockets(socket) {
     const ln = (state.combat.lastMove?.n || 0) + 1;
     state.combat.lastMove = { id, path, n: ln }; // the 3D view slides the token along the lane
     state.combat.forced = { id, from, to: { x: Number(x), y: Number(y) } };
-    log('combat', F.describe(names()[id] || 'It', kind, k, hit.index + 1, hit.lane, hit.index, srcOf(src)), { tone: 'call' });
+    // The log line never names a creature the party cannot see. A push on an unseen creature stays DM-side.
+    const v = seenNames();
+    if (!v.sees(id)) log('combat', F.describe(v.all[id] || 'It', kind, k, hit.index + 1, hit.lane, hit.index, srcOf(src, v.all)), { tone: 'call', vis: 'dm' });
+    else {
+      const stop = hit.lane.stop?.by === 'unit' ? { ...hit.lane.stop, name: v.pub[hit.lane.stop.id] || 'something' } : hit.lane.stop;
+      log('combat', F.describe(v.all[id] || 'It', kind, k, hit.index + 1, { ...hit.lane, stop }, hit.index, srcOf(src, v.pub)), { tone: 'call' });
+    }
     return { ok: true };
   });
   dm('dm:force:undo', () => {
     const f = state.combat.forced;
     if (!f || !state.tokens?.[f.id]) return { error: 'Nothing to put back.' };
+    const t = state.tokens[f.id];
+    if (t.x !== f.to.x || t.y !== f.to.y) { state.combat.forced = null; return { error: 'It has moved since; nothing to put back.' }; }
+    if (Object.entries(state.tokens).some(([oid, o]) => oid !== f.id && o.x === f.from.x && o.y === f.from.y)) return { error: 'Its old square is taken now.' };
     state.tokens[f.id] = { ...state.tokens[f.id], ...f.from };
     state.combat.lastMove = { id: f.id, path: [[f.to.x, f.to.y], [f.from.x, f.from.y]], n: (state.combat.lastMove?.n || 0) + 1 };
     state.combat.forced = null;

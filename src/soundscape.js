@@ -35,7 +35,7 @@ const FAV_MAX = 12;
 const COMBAT_MOOD = 'epic';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
-const fresh = () => ({ on: false, env: null, mood: null, density: 0.6, layers: [], favs: [], autoCombat: true, autoNight: true, night: null, auto: null, locked: false, by: null });
+const fresh = () => ({ on: false, env: null, mood: null, density: 0.6, layers: [], favs: [], autoCombat: true, autoNight: true, night: null, auto: null, combatFrom: undefined, locked: false, by: null });
 
 function ensure(state) {
   const s = state.soundscape = { ...fresh(), ...(state.soundscape || {}) };
@@ -136,7 +136,7 @@ function setDensity(state, v, role) {
 
 // Stop the soundscape: its layers fade out and its mood music stops. Manual soundboard layers keep playing.
 function stop(state, role) {
-  Object.assign(state.soundscape, { on: false, auto: null, by: by(role) });
+  Object.assign(state.soundscape, { on: false, auto: null, combatFrom: undefined, by: by(role) });
   if (state.audio.music?.mood) Object.assign(state.audio, { music: null, playing: false });
   sync(state);
 }
@@ -146,7 +146,7 @@ function saveFav(state, name, role) {
   const s = state.soundscape;
   if (s.favs.length >= FAV_MAX) return null;
   const label = String(name || '').trim().slice(0, 40) || [ENVS[s.env]?.name, s.mood].filter(Boolean).join(', ') || 'Soundscape';
-  const fav = { id: `fav${Date.now().toString(36)}${s.favs.length}`, name: label, env: s.env, mood: s.mood, density: s.density, layers: s.layers.map(({ id, volume }) => ({ id, volume })) };
+  const fav = { id: `fav${Date.now().toString(36)}${s.favs.length}`, name: label, env: s.env, mood: s.mood, density: s.density, layers: s.layers.filter((l) => !l.auto).map(({ id, volume }) => ({ id, volume })) }; // night sounds come from the clock, not the favourite
   s.favs = [...s.favs, fav];
   s.by = by(role);
   return fav;
@@ -195,14 +195,19 @@ function onScene(state) {
 
 // Automation: the mode changed (src/world.js applyMood). Combat shifts a playing soundscape to Epic; leaving
 // combat shifts it back. Skipped when the DM switched it off, or mapped a track to the mode (moodMap wins).
+// The mood before the fight is kept on its own (combatFrom), so a dusk or dawn note mid-fight cannot lose it.
+// If the DM picks another mood during the fight, the end of combat leaves it alone.
 function onMode(state, mode) {
   const s = state.soundscape;
   if (!s?.on || !s.autoCombat || state.moodMap?.[mode]) return;
-  if (mode === 'combat' && s.mood !== COMBAT_MOOD && s.auto?.reason !== 'Combat started') {
+  if (mode === 'combat' && s.mood !== COMBAT_MOOD && s.combatFrom === undefined) {
+    s.combatFrom = s.mood;
     s.auto = { from: s.mood, to: COMBAT_MOOD, reason: 'Combat started', prev: snap(s), at: Date.now() };
     setMood(state, COMBAT_MOOD, 'dm', { auto: true });
-  } else if (mode !== 'combat' && s.auto?.reason === 'Combat started' && s.mood === s.auto.to) {
-    const back = s.auto.from;
+  } else if (mode !== 'combat' && s.combatFrom !== undefined) {
+    const back = s.combatFrom;
+    s.combatFrom = undefined;
+    if (s.mood !== COMBAT_MOOD) return;
     s.auto = { from: s.mood, to: back, reason: 'Combat ended', prev: snap(s), at: Date.now() };
     setMood(state, back, 'dm', { auto: true });
   }
@@ -217,7 +222,10 @@ function onClock(state) {
   const night = require('./moments').segOf(state.story) >= 3; // dusk and night
   const was = s.night;
   s.night = night;
-  if (was === null || was === undefined || was === night || !s.on || s.autoNight === false) return false;
+  if (was === null || was === undefined || was === night) return false;
+  // Dawn always takes the automatic crickets away, even with the soundscape stopped or Night sounds off.
+  if (!night && (!s.on || s.autoNight === false)) { s.layers = s.layers.filter((l) => !(l.id === NIGHT_LAYER && l.auto)); return false; }
+  if (!s.on || s.autoNight === false) return false;
   const prev = snap(s);
   if (night) {
     if (INDOORS.includes(s.env) || s.layers.some((l) => l.id === NIGHT_LAYER) || s.layers.length >= LAYER_MAX || !trackOf(state, NIGHT_LAYER)) return false;

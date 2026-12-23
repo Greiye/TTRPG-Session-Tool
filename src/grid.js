@@ -50,6 +50,7 @@ function cost(from, to, { flying = false } = {}) {
 
 // The last move, for the 3D view to walk the token along its path. n changes on every move.
 function remember(id, path) {
+  if (state.combat.forced?.id === id) state.combat.forced = null; // a normal move ends the "Put back" offer
   const n = (state.combat.lastMove?.n || 0) + 1;
   state.combat.lastMove = { id, path: path.slice(0, 64), n };
   if (path.length > 1) state.tokens[id].facing = iso.facing(path[path.length - 2], path[path.length - 1]);

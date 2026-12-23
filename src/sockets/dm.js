@@ -476,7 +476,7 @@ module.exports = function dmSockets(socket) {
       combatfx.end({ won });
       if (require('../features').on(state, 'victories')) require('./challenges').onCombatEnd(won); // Victories (Nov 30)
     }
-    Object.assign(state.combat, { active: false, order: [], turn: 0, round: 0, acted: {}, moved: {}, enemies: [], lastMove: null, staged: false });
+    Object.assign(state.combat, { active: false, order: [], turn: 0, round: 0, acted: {}, moved: {}, enemies: [], lastMove: null, staged: false, forced: null, triggered: {} });
     state.tokens = {};
     state.pendingPlace = [];
     state.map = null;
