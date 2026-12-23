@@ -118,6 +118,11 @@ const { ok, until, call } = h;
   ok((await call(a, 'dm:nego:meter', { which: 'interest', value: 0 })).error, 'a phone cannot move the meters');
   await call(dm, 'dm:nego:end', {});
   ok(await until(() => dm.last.victories.count === 1 && a.last.negotiation.live === null), 'a deal banks a victory and the meters leave the phone');
+  // Review Dec 4: talking to the same NPC again, still at Yes, does not bank the deal again.
+  await call(dm, 'dm:nego:start', {});
+  await call(dm, 'dm:nego:end', {});
+  await until(() => dm.last.log.filter((l) => /The talk with/.test(l.text)).length === 2);
+  ok(dm.last.victories.count === 1, 'the same deal banks once');
   dm.emit('dm:mode', { mode: 'exploration' });
 
   // Montage test with a phone try.
@@ -140,6 +145,16 @@ const { ok, until, call } = h;
   await until(() => dm.last.camp.apply === 'long');
   dm.emit('dm:camp:open', { open: false });
   ok(await until(() => dm.last.victories.count === 0 && dm.last.players[0].xp === 3), 'ending camp with a long rest cashes in: 3 xp');
+  // Review Dec 4: a won montage banks once, whatever is tapped after.
+  await call(dm, 'dm:mtest:start', { title: 'Ford the river', goal: 1, limit: 1, rounds: 1 });
+  await call(dm, 'dm:mtest:judge', { charId: a.me.id, mark: 'success' });
+  ok(await until(() => dm.last.montageTest.result === 'success' && dm.last.victories.count === 1), 'a won montage banks a victory');
+  await call(dm, 'dm:mtest:call', { result: 'success' });
+  await call(dm, 'dm:mtest:judge', { charId: a.me.id, mark: 'success' });
+  await call(dm, 'dm:mtest:call', {}); // reopen
+  await call(dm, 'dm:mtest:call', { result: 'success' });
+  ok(dm.last.victories.count === 1 && dm.last.log.filter((l) => /Victory banked: Ford the river/.test(l.text)).length === 1, 'more taps, a second call or a reopen bank nothing more');
+  await call(dm, 'dm:mtest:close', {});
 
   // Forced movement on a battle map.
   dm.emit('dm:enemy:add', { name: 'Goblin', hp: 7, ac: 13 });
@@ -166,10 +181,51 @@ const { ok, until, call } = h;
   ok((await call(dm, 'dm:trigger', { by: gob, target: a.me.id, attack: 0 })).ok, 'a triggered action strikes out of turn');
   ok(await until(() => dm.last.log.some((l) => /triggered action/.test(l.text))), 'the log shows the triggered action');
 
+  // Review Dec 4: Put back only when the token still stands where it was pushed, onto a free square.
+  const push = async () => { const ls2 = await call(dm, 'dm:force:lanes', { id: gob, kind: 'push', n: 2, src: a.me.id }); const e2 = ls2.lanes[0].tiles.at(-1); await call(dm, 'dm:force:apply', { id: gob, kind: 'push', n: 2, src: a.me.id, x: e2[0], y: e2[1] }); return e2; };
+  await push();
+  dm.emit('dm:token:move', { id: gob, x: 6, y: 6 });
+  await until(() => dm.last.tokens[gob].x === 6);
+  ok(await until(() => dm.last.combat.forced === null || dm.last.combat.forced === undefined), 'a normal move ends the Put back offer');
+  ok((await call(dm, 'dm:force:undo', {})).error && dm.last.tokens[gob].x === 6, 'so Put back cannot undo the later move');
+  dm.emit('dm:token', { id: gob, x: 2, y: 1 });
+  await until(() => dm.last.tokens[gob].x === 2);
+  await push();
+  dm.emit('dm:token', { id: a.me.id, x: 2, y: 1 }); // someone steps onto its old square
+  await until(() => dm.last.tokens[a.me.id].x === 2);
+  ok((await call(dm, 'dm:force:undo', {})).error && dm.last.tokens[gob].x !== 2, 'Put back never stacks it on another token');
+  dm.emit('dm:token', { id: a.me.id, x: 1, y: 1 });
+  dm.emit('dm:token', { id: gob, x: 6, y: 6 });
+  await until(() => dm.last.tokens[a.me.id].x === 1 && dm.last.tokens[gob].x === 6);
+
+  // Review Dec 4: the push log never names a creature the party cannot see.
+  dm.emit('dm:enemy:add', { name: 'Shadow Assassin', hp: 9, ac: 14 });
+  const sa = (await until(() => dm.last.combat.enemies.find((e) => e.name === 'Shadow Assassin'))).id;
+  dm.emit('dm:token', { id: sa, x: 3, y: 1 });
+  dm.emit('dm:fog', { on: true });
+  await until(() => dm.last.tokens[sa]?.x === 3 && dm.last.map.fog);
+  const sl = (await call(dm, 'dm:force:lanes', { id: a.me.id, kind: 'slide', n: 2 })).lanes.find((l) => l.dir[0] === 1 && l.dir[1] === 0);
+  ok(sl.stop?.by === 'unit' && sl.tiles.length === 1, 'the slide is stopped by the hidden assassin');
+  await call(dm, 'dm:force:apply', { id: a.me.id, kind: 'slide', n: 2, x: sl.tiles[0][0], y: sl.tiles[0][1] });
+  ok(await until(() => tv.last.log.some((l) => /Thorn is slid 1 square of 2 and hits something/.test(l.text))), 'the table hears it hit "something"');
+  const sl2 = (await call(dm, 'dm:force:lanes', { id: sa, kind: 'slide', n: 1 })).lanes.find((l) => l.dir[0] === 1 && l.dir[1] === 0);
+  await call(dm, 'dm:force:apply', { id: sa, kind: 'slide', n: 1, x: sl2.tiles[0][0], y: sl2.tiles[0][1] });
+  ok(await until(() => dm.last.log.some((l) => /Shadow Assassin is slid/.test(l.text))), 'the DM hears the hidden one moved');
+  ok(![tv, a].some((c) => JSON.stringify(c.last.log).includes('Shadow Assassin')), 'the TV and phones never hear its name');
+  dm.emit('dm:fog', { on: false });
+
+  // Review Dec 4: ending the fight clears Put back and the triggered actions.
+  dm.emit('dm:combat:end');
+  ok(await until(() => !dm.last.combat.active && !dm.last.combat.forced && !Object.keys(dm.last.combat.triggered || {}).length), 'combat end clears Put back and triggered actions');
+
   // Module switches.
   await call(dm, 'dm:features:set', { id: 'forcedMove', on: false });
   ok(/turned off/.test((await call(dm, 'dm:force:lanes', { id: gob, kind: 'slide', n: 1 }))?.error || ''), 'forced movement off refuses its events');
   await call(dm, 'dm:features:set', { id: 'victories', on: false });
   ok(await until(() => a.last.victories === null), 'victories off hides the bank from phones');
+  // Review Dec 4: with the module off, nothing banks.
+  await call(dm, 'dm:mtest:start', { title: 'Climb the cliff', goal: 1, limit: 1, rounds: 1 });
+  await call(dm, 'dm:mtest:judge', { charId: a.me.id, mark: 'success' });
+  ok(await until(() => dm.last.montageTest.result === 'success') && !dm.last.log.some((l) => /Victory banked: Climb the cliff/.test(l.text)), 'victories off: a won montage banks nothing');
   await h.done(srv);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -49,14 +49,19 @@ function ask(c, skill) {
 }
 // The DM's answer: no, a roll with a DC (a roll call on that phone), or a plain roll now.
 // A DC replaces the roll call on screen, as a new roll call from the DM does.
+// A roll call still waiting on someone is never replaced: the DM finishes or clears it first (the ask stays).
 function answer(id, { no, dc, hideDc } = {}) {
   const a = state.asks.find((x) => x.id === id);
   if (!a) return null;
+  const withDc = !no && dc !== undefined && dc !== null && dc !== '';
+  const chk = state.check;
+  const waiting = chk && (chk.targets || Object.keys(state.players)).some((pid) => state.players[pid] && !chk.results?.[pid]);
+  if (withDc && waiting) return { error: 'A roll call is running. Clear it first, or roll without a DC.' };
   state.asks = state.asks.filter((x) => x !== a);
   const c = state.players[a.charId];
   if (!c || no) return null;
   const rolls = require('./rolls');
-  if (dc !== undefined && dc !== null && dc !== '') { rolls.call({ kind: 'skill', key: a.skill, dc, hideDc, targets: [c.id] }); return null; }
+  if (withDc) { rolls.call({ kind: 'skill', key: a.skill, dc, hideDc, targets: [c.id] }); return null; }
   return rolls.free(c, 'skill', a.skill);
 }
 // The DM's own one-tap roll for a character.
@@ -72,11 +77,14 @@ function cry(c, text) {
   log('combat', `${c.name}: “${t}”`, { said: t });
   state.cry = { n: nextId(), id: state.log[state.log.length - 1].id, who: c.name, text: t, hue: c.hue };
 }
-// One tap: off the TV and out of the table's log (the DM still sees the line).
+// One tap: off the TV and out of the table's log, the Storybook and the missed lines (the DM still sees the line).
 function hideCry() {
   if (!state.cry) return;
-  const line = state.log.find((l) => l.id === state.cry.id);
+  const id = state.cry.id;
+  const line = state.log.find((l) => l.id === id);
   if (line) line.vis = 'dm';
+  require('./storybook').hide(id);
+  require('./absent').unnote(state, id);
   state.cry = null;
 }
 

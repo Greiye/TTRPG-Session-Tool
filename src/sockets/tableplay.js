@@ -23,7 +23,9 @@ module.exports = function tablePlaySockets(socket) {
   });
   dm('dm:ask:answer', ({ id, no, dc, hideDc }) => {
     const charId = state.asks.find((a) => a.id === id)?.charId;
-    rolled(charId, TP.answer(id, { no, dc, hideDc }));
+    const r = TP.answer(id, { no, dc, hideDc });
+    if (r?.error) return r;
+    rolled(charId, r);
   });
   dm('dm:quickroll', ({ id, skill }) => rolled(id, TP.quickRoll(id, skill)));
   dm('dm:keybank', ({ cls, text }) => TP.setKeys(String(cls || ''), text));

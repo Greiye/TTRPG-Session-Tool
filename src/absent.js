@@ -36,9 +36,14 @@ function note(state, item) {
   for (const [id, a] of Object.entries(state.absent)) {
     if (!a.away || !state.players[id] || state.players[id].socketId) continue;
     if (!canSee(item.vis, { role: 'player', charId: id })) continue;
-    a.missed.push({ kind: item.kind, text: item.text, tone: item.tone, t: item.t });
+    a.missed.push({ id: item.id, kind: item.kind, text: item.text, tone: item.tone, t: item.t });
     if (a.missed.length > MAX_MISSED) a.missed.shift();
   }
+}
+
+// The DM took a line back from the table (a hidden battle cry): empty chairs no longer keep it.
+function unnote(state, id) {
+  for (const a of Object.values(state.absent || {})) if (a.missed?.length) a.missed = a.missed.filter((m) => m.id !== id);
 }
 
 // A phone claimed the seat again. Returns the missed lines for its card, and ends autopilot.
@@ -57,4 +62,4 @@ function view(state, viewer) {
   return Object.fromEntries(Object.entries(all).map(([id, a]) => [id, { away: a.away, autopilot: a.autopilot }]));
 }
 
-module.exports = { MAX_MISSED, isAutopilot, away, setAutopilot, note, returned, view };
+module.exports = { MAX_MISSED, isAutopilot, away, setAutopilot, note, unnote, returned, view };

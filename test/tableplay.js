@@ -34,6 +34,13 @@ const { ok, until } = h;
     await until(() => dm.last.asks.length);
     dm.emit('dm:ask:answer', { id: dm.last.asks[0].id, dc: 14 });
     ok(await until(() => a.last.check?.dc === 14 && a.last.check.key === 'Stealth') && !b.last.check, 'a DC makes it a roll call on that phone only');
+    // Review Dec 4: answering an ask with a DC never wipes a roll call still waiting on someone.
+    await h.call(a, 'player:ask', { skill: 'Stealth' });
+    await until(() => dm.last.asks.length === 1);
+    const busy = await h.call(dm, 'dm:ask:answer', { id: dm.last.asks[0].id, dc: 12 });
+    ok(busy.error && dm.last.asks.length === 1 && a.last.check?.dc === 14, 'a DC answer is refused while a roll call waits; the ask stays');
+    await h.call(a, 'player:ask', { skill: 'Stealth' }); // take it back
+    await until(() => !dm.last.asks.length);
     await h.call(a, 'player:ask', { skill: 'Stealth' });
     await h.call(a, 'player:ask', { skill: 'Stealth' });
     ok(await until(() => !dm.last.asks.length && !a.last.myAsk), 'asking again takes it back');
@@ -120,8 +127,24 @@ const { ok, until } = h;
     dm.emit('dm:cry:hide');
     ok(await until(() => !tv.last.cry && !a.last.log.some((l) => /For the mill!/.test(l.text))), 'the DM hides it with one tap');
     ok(dm.last.log.some((l) => /For the mill!/.test(l.text)), 'the DM still sees the line');
+    // Review Dec 4: the hidden cry leaves the Storybook's public lines too.
+    const sess = await (await fetch(`${h.URL}/api/story/sessions`)).json();
+    const cur = sess.find((x) => x.current) || sess[0];
+    const story = await (await fetch(`${h.URL}/api/story/sessions/${cur.id}`)).json();
+    const cryLine = story.items.find((x) => /For the mill!/.test(x.text));
+    ok(cryLine && cryLine.public === false && cryLine.vis === 'dm', 'the Storybook keeps the hidden cry DM-only');
   } catch (e) {
     ok(false, `test crashed: ${e.stack}`);
   }
   await h.done(srv);
 })();
+
+// Review Dec 4: a hidden cry also leaves the lines an empty chair kept for its player.
+{
+  const absent = require('../src/absent');
+  const st = { players: { p1: { id: 'p1', name: 'Wren' } }, absent: { p1: { away: true, autopilot: false, missed: [] } } };
+  absent.note(st, { id: 7, kind: 'combat', text: 'Thorn: “Ha!”', t: 1 });
+  absent.note(st, { id: 8, kind: 'combat', text: 'The goblin falls.', t: 2 });
+  absent.unnote(st, 7);
+  ok(st.absent.p1.missed.length === 1 && st.absent.p1.missed[0].text === 'The goblin falls.', 'a hidden line leaves the missed lines');
+}

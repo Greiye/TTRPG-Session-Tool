@@ -40,7 +40,12 @@ bar.addEventListener('click', (e) => {
   else if (d.askDc) {
     const input = bar.querySelector(`[data-dc="${CSS.escape(d.askDc)}"]`);
     if (!input.value) return input.focus();
-    emit('dm:ask:answer', { id: Number(d.askDc), dc: Number(input.value) });
+    const row = input.closest('.ask-row');
+    call('dm:ask:answer', { id: Number(d.askDc), dc: Number(input.value) }).then((r) => {
+      if (!r?.error || !row?.isConnected) return;
+      row.querySelector('.ask-err')?.remove();
+      row.insertAdjacentHTML('beforeend', `<span class="note bad ask-err" role="alert">${esc(r.error)}</span>`);
+    });
   } else if (d.cryHide !== undefined) emit('dm:cry:hide');
 });
 bar.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.dc) bar.querySelector(`[data-ask-dc="${CSS.escape(e.target.dataset.dc)}"]`).click(); });

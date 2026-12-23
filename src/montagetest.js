@@ -14,7 +14,7 @@
 const { str, int } = require('./util');
 
 const RESULTS = ['success', 'partial', 'failure'];
-const blank = () => ({ on: false, n: 0, title: '', goal: 5, limit: 3, rounds: 2, round: 1, attempts: [], result: null, source: null, lostTime: true, spent: 0 });
+const blank = () => ({ on: false, n: 0, title: '', goal: 5, limit: 3, rounds: 2, round: 1, attempts: [], result: null, source: null, lostTime: true, spent: 0, settled: null, banked: false });
 function ensure(m) { return { ...blank(), ...(m && typeof m === 'object' ? m : {}) }; }
 
 const tally = (m) => ({
