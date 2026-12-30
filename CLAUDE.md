@@ -55,3 +55,14 @@ public product: no accounts, scaling or store work.
 - `CHANGELOG.md` follows Keep a Changelog. Add a line under `## [Unreleased]` for every change.
 - Releases: bump `package.json` `version`, rename Unreleased to `## [x.y.z] - YYYY-MM-DD`, tag `vX.Y.Z`.
 - Commit trailer: `Co-Authored-By: Claude <noreply@anthropic.com>` (no model name).
+
+## Token rules
+- Missing goal, file, error or done condition: ask once, max 3 questions, before starting
+- Reuse first: this repo > my other repos > online. Max 3 searches; skip for edits under ~20 lines
+- From scratch only if nothing fits; say why in one line
+- Multi-file work: plan of 5 lines or fewer, then wait for OK
+- Search within files; read only needed ranges
+- Output diffs/edits only; no full-file reprints, no recap
+- Run only tests covering the change
+- Stop after 2 failed fixes; report findings
+- No subagents unless asked
