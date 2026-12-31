@@ -17,7 +17,7 @@ module.exports = function routes(app) {
   require('./health').route(app); // before static files, so nothing in public/ can shadow it
   app.use(express.static(PUBLIC_DIR));
   app.get('/', (_req, res) => res.redirect('/dm'));
-  for (const page of ['dm', 'screen', 'play', 'codm', 'story']) {
+  for (const page of ['dm', 'screen', 'play', 'codm', 'story', 'pamphlet']) {
     app.get(`/${page}`, (_req, res) => res.sendFile(path.join(PUBLIC_DIR, `${page}.html`)));
   }
   // Upload filenames are unique per upload, so browsers may cache them forever.

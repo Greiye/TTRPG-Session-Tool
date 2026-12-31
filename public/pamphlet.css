@@ -1,0 +1,36 @@
+/* Village pamphlet: full-screen 3D, UI kept small and translucent so the town stays visible. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: Georgia, 'Times New Roman', serif; }
+#scene, #scene canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+
+.pam-head {
+  position: fixed; top: 0.7rem; left: 0.9rem; pointer-events: none; color: #2e2418;
+  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.8);
+}
+.pam-head h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.2rem); letter-spacing: 0.02em; }
+.pam-head p { margin: 0.15rem 0 0; font-style: italic; font-size: clamp(0.8rem, 2.4vw, 1rem); max-width: 26rem; }
+
+#landmarks {
+  position: fixed; left: 50%; bottom: 0.8rem; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem;
+  max-width: min(96vw, 56rem); padding: 0 0.4rem;
+}
+#landmarks button, .pam-tools button {
+  font: inherit; font-size: 0.9rem; cursor: pointer; color: #2e2418;
+  background: rgba(250, 243, 222, 0.78); border: 1px solid rgba(90, 66, 38, 0.55);
+  border-radius: 999px; padding: 0.38rem 0.85rem; backdrop-filter: blur(3px);
+}
+#landmarks button:hover, .pam-tools button:hover { background: rgba(250, 243, 222, 0.95); }
+#landmarks button.sel { background: rgba(255, 201, 77, 0.9); border-color: #8a6420; font-weight: bold; }
+.pam-tools button[aria-pressed="true"] { background: rgba(255, 201, 77, 0.9); }
+
+.pam-tools { position: fixed; top: 0.8rem; right: 0.8rem; display: flex; gap: 0.4rem; }
+
+#card {
+  position: fixed; left: 0.9rem; bottom: 4.2rem; max-width: min(22rem, 86vw);
+  background: rgba(250, 243, 222, 0.88); border: 1px solid rgba(90, 66, 38, 0.55);
+  border-radius: 0.7rem; padding: 0.7rem 0.95rem; color: #2e2418; backdrop-filter: blur(3px);
+}
+#card h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+#card p { margin: 0; line-height: 1.45; font-size: 0.95rem; }
+@media (max-width: 560px) { #card { bottom: 6.4rem; } }

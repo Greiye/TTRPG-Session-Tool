@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Village Pamphlet — TTRPG Session Tool</title>
+  <link rel="stylesheet" href="/pamphlet.css">
+</head>
+<!-- Village pamphlet (Mike, Dec 26): a player-facing 3D town overview. Open /pamphlet (optionally
+     ?town=<id>); town data is public/towns/<id>.json, scene is lib/pamphlet/src/main.js
+     built to /pamphlet.js. No server state, no DM data — safe to hand to players. -->
+<body>
+  <div id="scene" aria-label="3D village overview. Drag to orbit, scroll or pinch to zoom, tap a landmark."></div>
+  <header class="pam-head">
+    <h1 id="townName">Village</h1>
+    <p id="townTagline"></p>
+  </header>
+  <nav id="landmarks" aria-label="Landmarks"></nav>
+  <div class="pam-tools">
+    <button type="button" id="resetBtn">Overview</button>
+    <button type="button" id="spinBtn" aria-pressed="false">Auto-spin</button>
+  </div>
+  <aside id="card" hidden>
+    <h2 id="cardName"></h2>
+    <p id="cardBlurb"></p>
+  </aside>
+  <script type="module" src="/pamphlet.js"></script>
+</body>
+</html>

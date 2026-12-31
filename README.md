@@ -15,6 +15,7 @@ The console prints:
 |---|---|---|
 | `http://localhost:3000/dm` | DM (laptop) | Controls + live preview of the TV. Localhost is auto-authorized as DM. |
 | `http://localhost:3000/screen` | TV | Presentation only. Drag to the TV, double-click for fullscreen. If the TV just mirrors the laptop, use `/dm` alone. |
+| `http://localhost:3000/pamphlet` | Players | Village pamphlet: a 3D town overview (Sornes pilot) with landmark viewpoints. Share the link; `?town=<id>` picks a town from `public/towns/`. |
 | `https://<lan-ip>:3443/play?room=ABCD` | Players | Encoded in the QR on the TV. Short link: `/j/ABCD`. |
 | `https://<lan-ip>:3443/dm?key=YYYY` | Co-DM | Private QR under **Co-DM → Invite** on the DM page. A second DM with every DM permission. `/codm?key=YYYY` is a phone soundboard for them. |
 | `https://<lan-ip>:3443/dm?key=BBBB` | Battle Master | Private QR under **Co-DM → ⚔️ Battle Master**. Combat, battle map and the DM's creatures only. |

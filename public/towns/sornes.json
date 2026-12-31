@@ -1,0 +1,187 @@
+{
+  "id": "sornes",
+  "landmarks": [
+    {
+      "blurb": "The largest roof in Sornes. If the village has a heart, it beats somewhere under these eaves \u2014 start here, and someone will point you everywhere else.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "main-house"
+      },
+      "id": "main-house",
+      "name": "The Main House",
+      "position": [
+        -7,
+        0,
+        -5
+      ],
+      "rotationY": 0.35,
+      "viewpoint": {
+        "camera": [
+          -15,
+          7,
+          4
+        ],
+        "target": [
+          -7,
+          2,
+          -5
+        ]
+      }
+    },
+    {
+      "blurb": "Seedlings, cuttings and things in pots, sold from under a striped awning. The beds out front are the village's shop window and its pride.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "garden-shop"
+      },
+      "id": "garden-shop",
+      "name": "The Garden Shop",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "rotationY": -0.3,
+      "viewpoint": {
+        "camera": [
+          0.5,
+          5.5,
+          2.5
+        ],
+        "target": [
+          6,
+          1.6,
+          -7
+        ]
+      }
+    },
+    {
+      "blurb": "Low walls, thick thatch, no hurry. The hut keeps the old way of building alive at the edge of the lane.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "thatched-hut"
+      },
+      "id": "thatched-hut",
+      "name": "The Thatched Hut",
+      "position": [
+        -11,
+        0,
+        5
+      ],
+      "rotationY": 0.9,
+      "viewpoint": {
+        "camera": [
+          -18,
+          5,
+          12
+        ],
+        "target": [
+          -11,
+          1.4,
+          5
+        ]
+      }
+    },
+    {
+      "blurb": "You can find it blindfolded: follow the woodsmoke. Its chimney is the first thing lit in the morning and the last thing dark at night.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "chimney-house"
+      },
+      "id": "chimney-house",
+      "name": "The Chimney House",
+      "position": [
+        9,
+        0,
+        4
+      ],
+      "rotationY": -0.7,
+      "viewpoint": {
+        "camera": [
+          17,
+          6,
+          11
+        ],
+        "target": [
+          9,
+          2.2,
+          4
+        ]
+      }
+    },
+    {
+      "blurb": "Sornes sees trouble coming a long way off \u2014 or would, if anything ever came. Mostly the tower watches weather, birds and returning travellers.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "watchtower"
+      },
+      "id": "watchtower",
+      "name": "The Watchtower",
+      "position": [
+        0,
+        0,
+        -13
+      ],
+      "rotationY": 0,
+      "viewpoint": {
+        "camera": [
+          9,
+          11,
+          -4
+        ],
+        "target": [
+          0,
+          5.5,
+          -13
+        ]
+      }
+    },
+    {
+      "blurb": "Two small bridges, one still pond, and the village's favourite argument: which crossing is the lucky one. Cross both and be safe.",
+      "building": {
+        "architect": null,
+        "kind": "primitive",
+        "primitive": "pond-bridges"
+      },
+      "id": "pond-bridges",
+      "name": "The Pond & Bridges",
+      "position": [
+        0,
+        0,
+        9
+      ],
+      "rotationY": 0,
+      "viewpoint": {
+        "camera": [
+          9,
+          9.5,
+          20
+        ],
+        "target": [
+          0,
+          0.8,
+          9
+        ]
+      }
+    }
+  ],
+  "name": "Sornes Village",
+  "overview": {
+    "camera": [
+      26,
+      22,
+      30
+    ],
+    "target": [
+      0,
+      1,
+      0
+    ]
+  },
+  "tagline": "A quiet village of gardens, bridges and one very tall watchtower."
+}

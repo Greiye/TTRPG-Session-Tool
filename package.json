@@ -8,6 +8,7 @@
     "test": "node test/run.js",
     "test:ui": "node test/run.js --ui",
     "build:iso": "node tools/build-iso.mjs",
+    "build:pamphlet": "node tools/build-pamphlet.mjs",
     "doctor": "node tools/doctor.js",
     "backup": "node tools/backup.js",
     "bots": "node tools/playtest-bots.js",
